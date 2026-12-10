@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>伊凡那之光 Online</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1020;color:#e8ecf5;font:14px/1.45 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none}
+body>canvas{display:block;position:fixed;inset:0;touch-action:none}
+.box{background:rgba(12,18,38,.88);border:1px solid #3a4a7a;border-radius:8px;padding:8px 10px}
+.bar{height:9px;background:#222;border-radius:5px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:100%}
+button,select,input{font:inherit;color:inherit;background:#1d2a50;border:1px solid #4a5d99;border-radius:6px;padding:5px 9px;cursor:pointer}
+button:hover{background:#2b3d75}button:disabled{opacity:.4;cursor:default}
+input{cursor:text;user-select:text}
+#uHud{position:fixed;left:8px;top:8px;width:230px}
+#uBtns{position:fixed;right:8px;top:8px;display:flex;gap:6px}
+#uPanel{position:fixed;right:8px;top:48px;width:300px;max-height:70vh;overflow:auto;display:none}
+#uChat{position:fixed;left:8px;bottom:8px;width:min(340px,92vw)}
+#uLog{height:110px;overflow:auto;font-size:13px;margin-bottom:5px;user-select:text}
+#uCi{width:100%}
+#uMsg{position:fixed;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;font-size:18px;color:#ffe9a0;text-shadow:0 1px 4px #000}
+#uStart{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#1c2b5a,#0b1020 70%)}
+#uStart .box{width:min(430px,94vw);padding:20px}
+#uRaces{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.dim{color:#9fb0d8;font-size:12px}
+#uBattle{position:fixed;inset:0;z-index:7;display:none;flex-direction:column}
+#bSc{flex:1;position:relative;min-height:190px}
+.bc{position:absolute;bottom:calc(18% + 8px);width:84px;height:84px;border-radius:50%;border:3px solid #000;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#000;transition:transform .18s}
+#bMe{position:absolute;left:14%;bottom:calc(18% - 4px);transition:transform .18s;image-rendering:pixelated}#bMon{right:16%;width:112px;height:112px;font-size:14px}
+.bi{position:absolute;top:10px;width:min(210px,44vw)}
+#bIm{left:8px}#bIn{right:8px}
+.dmg{position:absolute;font-weight:700;font-size:24px;pointer-events:none;animation:up .9s forwards;text-shadow:0 2px 3px #000}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+#bBar{padding:8px 12px 0;background:rgba(8,12,28,.96);display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:12px}#bBar .bar{height:10px;margin:0}
+#bPan{padding:10px 12px;background:rgba(8,12,28,.96);border-top:1px solid #3a4a7a;max-height:48vh;overflow:auto}
+#bLog{font-size:13px;height:86px;overflow:auto;margin-bottom:6px;user-select:text}
+#uPrev{image-rendering:pixelated;display:block;margin:12px auto 0;background:repeating-conic-gradient(#3f6b3f 0 25%,#3a643b 0 50%) 0 0/32px 32px;border-radius:6px}
+#uStart .box{max-height:96vh;overflow:auto}
+.bc::after{content:"";position:absolute;left:8%;right:8%;bottom:-14px;height:14px;border-radius:50%;background:rgba(0,0,0,.28)}
+.ic{image-rendering:pixelated;flex:none}
+.cmd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cmd button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;font-weight:700;font-size:13px;border-width:2px;background:linear-gradient(#26366a,#182550)}
+.cmd button:not(:disabled):hover{filter:brightness(1.3)}
+.cmd button:disabled{filter:grayscale(.85);opacity:.4}
+.cmd .atk{border-color:#e5484d}.cmd .skl{border-color:#5b8cff}.cmd .itm{border-color:#3fbf6f}.cmd .flee{border-color:#d9a441}
+.sub{display:flex;flex-wrap:wrap;gap:6px}.sub button{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 6px}
+#uAsk{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:6;display:none;text-align:center;width:min(380px,92vw);border-color:#ff7a5c}
+#uAsk button{margin:8px 4px 0}
+#bMon.bos{width:240px;height:230px;background:none;border:none;border-radius:0;font-size:0}#bMon.bos::after{left:14%;right:14%;bottom:-6px}#bMonC{display:block}
+#uOver{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(5,8,18,.94);text-align:center;font-size:17px;padding:20px}
+#uTabs button.on{border-color:#ffd76a;background:#2b3d75}
+#uStart input{width:100%;margin-top:8px}
+.qr{margin:5px 0;line-height:1.35}
+</style>
+</head>
+<body>
+<canvas></canvas>
+
+<div id="uHud" class="box">
+  <b id="uTitle"></b>
+  <div class="bar"><i id="uHp" style="background:#e5484d"></i></div>
+  <div class="bar"><i id="uXp" style="background:#f5c542;width:0"></i></div>
+  <div id="uMap" class="dim" style="margin-top:5px"></div>
+  <div id="uBoss" class="dim" style="margin-top:2px"></div>
+</div>
+<div id="uBtns">
+  <button onclick="showPanel('bag')">背包</button>
+  <button onclick="showPanel('at')">屬性</button>
+  <button onclick="showPanel('qs')">手札</button>
+  <button onclick="logout()" title="存檔並登出">登出</button>
+</div>
+<div id="uPanel" class="box"></div>
+<div id="uMsg"></div>
+<div id="uBattle"></div>
+<div id="uAsk" class="box"></div>
+<div id="uOver"><div>此角色已在其他地方登入，這個連線已中斷。</div><button onclick="location.reload()">重新整理</button></div>
+<div id="uChat" class="box"><div id="uLog"></div><input id="uCi" maxlength="80" placeholder="按 Enter 聊天"></div>
+
+<div id="uStart"><div class="box">
+  <h2 style="margin:0 0 2px">伊凡那之光 Online</h2>
+  <div class="dim">網頁多人連線 MMORPG・所有玩家在同一個世界・角色存在雲端</div>
+  <div id="uSaved" style="display:none;margin-top:12px"><button id="uCont" style="width:100%;padding:9px"></button><div class="dim" style="text-align:center;margin-top:6px">或使用其他角色</div></div>
+  <div id="uTabs" style="display:flex;gap:6px;margin-top:12px"><button id="tLogin" style="flex:1">登入角色</button><button id="tNew" style="flex:1">建立新角色</button></div>
+  <input id="uName" maxlength="10" placeholder="角色名稱（也是登入帳號）">
+  <input id="uPw" type="password" maxlength="40" placeholder="密碼（至少 6 個字元）" autocomplete="current-password">
+  <div id="uCreate"><canvas id="uPrev" width="264" height="90"></canvas><div id="uRaces"></div><select id="uCls" style="width:100%;margin-bottom:6px"></select></div>
+  <button id="uGo" style="width:100%;padding:9px;margin-top:8px">登入</button>
+  <button id="uGoogle" style="width:100%;padding:9px;margin-top:8px;display:none"><b style="color:#8ab4f8">G</b>　使用 Google 帳號登入／註冊</button>
+  <div id="uErr" style="color:#ff9a9a;min-height:20px;margin-top:6px"></div>
+  <div id="uNet" class="dim"></div>
+  <div id="uWarn" class="dim" style="color:#e6c76a"></div>
+  <div style="margin-top:8px"><button id="uLocal" class="dim" style="padding:3px 8px">單機試玩（不連線，只存在這個瀏覽器）</button></div>
+  <div class="dim" style="margin-top:8px">點地面或 WASD 移動・點怪物攻擊・點資源採集・Enter 聊天</div>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+"use strict";
+/* ===== 像素角色繪製引擎：以程式即時產生角色精靈，不需任何圖檔 =====
+ render(race,cls,dir,frame) → 22×30 RGBA 像素（含自動描邊）
+ dir：0=下(正面) 1=上(背面) 2=左 3=右；frame：0-3 走路、4 待機、5 待機呼吸 */
+const SPR=(()=>{
+const SW=22,SH=30,OX=3,OY=5,HC={};
+const hx=c=>HC[c]||(HC[c]=c.length==4?[1,2,3].map(i=>parseInt(c[i]+c[i],16)):[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);
+const hs=a=>"#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+const dk=(c,k=.72)=>hs(hx(c).map(v=>v*k)),lt=(c,k=.3)=>hs(hx(c).map(v=>v+(255-v)*k));
+
+/* 種族：膚色／髮色／體型。tw=軀幹寬 tH=軀幹高 legH=腿長（矮人短、風行者長） */
+const RACES={
+  人類:{skin:"#f2c9a0",sk2:"#d9a77d",hair:"#6b4423",hair2:"#4a2e16",eye:"#3b2a20",tw:6,tH:7,legH:6,hs:"short"},
+  人魚:{skin:"#d3ecf3",sk2:"#a9d0dc",hair:"#25b5c9",hair2:"#1a8798",eye:"#1b6fd1",tw:6,tH:7,legH:6,hs:"long",fin:"#5fd3e8"},
+  矮人:{skin:"#e2aa7c",sk2:"#bd8659",hair:"#b5521e",hair2:"#8a3c12",eye:"#2a1c12",tw:8,tH:6,legH:4,hs:"short",beard:1},
+  風行者:{skin:"#f6dec6",sk2:"#dfba97",hair:"#b9e38c",hair2:"#8dbf5d",eye:"#2f9e5c",tw:6,tH:7,legH:7,hs:"tail",elf:1}
+};
+/* 職業造型：c=主色 a=點綴色 hat=頭飾 w=武器 robe=長袍 arm=肩甲 sh=盾牌 oc=法球色 */
+const LOOK={
+  拳法家:{c:"#c8412c",a:"#f2c94c",hat:"band",hc:"#f5f0e0",w:"fist"},
+  騎士:{c:"#8fa3b8",a:"#e5c54a",hat:"helm",pl:"#d33f3f",arm:1,w:"sword",sh:1},
+  戰士:{c:"#8a5a3a",a:"#b7bcc5",arm:1,w:"axe"},
+  武者:{c:"#2c3e6b",a:"#e8e1d0",hat:"knot",w:"katana"},
+  盜賊:{c:"#3a3d46",a:"#c0392b",hat:"hood",w:"dagger"},
+  弓箭手:{c:"#4f8a3c",a:"#c8a24a",hat:"cap",fe:"#e8e1d0",w:"bow"},
+  魔法師:{c:"#3b5bd6",a:"#f0d36a",hat:"witch",robe:1,w:"staff",oc:"#7ad7ff"},
+  元素師:{c:"#1f9d8f",a:"#ff9a3c",hat:"circlet",gem:"#ff9a3c",robe:1,w:"staff",oc:"#ff9a3c"},
+  數位解析師:{c:"#e9f3f7",a:"#26c6da",hat:"visor",robe:1,coat:1,w:"tablet"},
+  念力師:{c:"#7a45c4",a:"#ffd0ff",hat:"circlet",gem:"#ffd0ff",robe:1,w:"orb",oc:"#ffd0ff"},
+  結界師:{c:"#f1ece0",a:"#e8c34a",hat:"halo",robe:1,w:"wand"},
+  舞蹈家:{c:"#e75a9a",a:"#ffd45e",hat:"flower",w:"ribbon",oc:"#ffd45e"},
+  吟遊詩人:{c:"#2f8f6a",a:"#e8c34a",hat:"cap",fe:"#d33f3f",w:"lute"},
+  占卜師:{c:"#4b2a7a",a:"#e0b84a",hat:"hood",robe:1,w:"crystal",oc:"#c9a8ff"},
+  修士:{c:"#a58963",a:"#f0ece0",robe:1,w:"ring"},
+  大神官:{c:"#f4f0e6",a:"#e3b83c",hat:"mitre",robe:1,w:"ring"},
+  聖騎士:{c:"#f1f1f4",a:"#e3b83c",hat:"helm",pl:"#e3b83c",hm:"#e8ecf2",arm:1,w:"sword",sh:1},
+  劍聖:{c:"#e9e5d8",a:"#c0392b",hat:"knot",hc:"#c0392b",w:"katana"},
+  狂戰士:{c:"#7a2c1e",a:"#cfcfd6",hat:"horn",arm:1,w:"axe",big:1},
+  暗殺者:{c:"#1f2026",a:"#c0392b",hat:"hood",mask:"#c0392b",w:"dagger",two:1},
+  神射手:{c:"#2e7d4f",a:"#e3b83c",hat:"cap",fe:"#e3b83c",w:"bow",big:1},
+  大魔導師:{c:"#4a2a9c",a:"#f0d36a",hat:"witch",robe:1,w:"staff",oc:"#c77dff"},
+  元素領主:{c:"#c0392b",a:"#ffd45e",hat:"crown",robe:1,w:"staff",oc:"#ff7a2a"},
+  賢者:{c:"#e8f1f4",a:"#2bb0a6",hat:"circlet",gem:"#2bb0a6",robe:1,w:"tome"},
+  星象師:{c:"#1b2a5e",a:"#ffd45e",hat:"circlet",gem:"#ffd45e",robe:1,w:"star"},
+  結界宗師:{c:"#f6f1e4",a:"#6ad0ff",hat:"halo",robe:1,w:"wand"},
+  樂舞宗師:{c:"#d65a9c",a:"#7bdff2",hat:"flower",w:"ribbon",oc:"#7bdff2"},
+  // —— NPC 專用造型（不屬於 27 職業） ——
+  商人:{npc:1,c:"#a8672e",a:"#f5c542",hat:"cap",fe:"#f5c542",w:"none"},
+  導師:{npc:1,c:"#6b4ab5",a:"#f2d98a",hat:"circlet",gem:"#ffd0ff",robe:1,w:"staff",oc:"#ffd0ff"},
+  鐵匠:{npc:1,c:"#5e4636",a:"#d9a441",arm:1,w:"hammer"},
+  賦魔師:{npc:1,c:"#2a3f8f",a:"#6ad0ff",hat:"circlet",gem:"#6ad0ff",robe:1,w:"crystal",oc:"#6ad0ff"}
+};
+
+function Buf(){
+  const d=new Uint8ClampedArray(SW*SH*4);
+  const P=(x,y,c)=>{x+=OX;y+=OY;if(x<0||y<0||x>=SW||y>=SH)return;const k=(y*SW+x)*4,v=hx(c);d[k]=v[0];d[k+1]=v[1];d[k+2]=v[2];d[k+3]=255};
+  const R=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)P(x+i,y+j,c)};
+  const X=(x,y)=>{x+=OX;y+=OY;if(x<0||y<0||x>=SW||y>=SH)return;d[(y*SW+x)*4+3]=0};
+  return{d,P,R,X};
+}
+// 自動描邊：外緣像素用鄰近顏色的深色版本（比純黑自然）
+function outline(d){
+  const o=new Uint8ClampedArray(d);
+  for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){
+    const k=(y*SW+x)*4;if(d[k+3])continue;
+    for(const[dx,dy]of[[0,1],[1,0],[-1,0],[0,-1]]){
+      const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=SW||yy>=SH)continue;
+      const q=(yy*SW+xx)*4;if(d[q+3]){o[k]=d[q]*.3;o[k+1]=d[q+1]*.3;o[k+2]=d[q+2]*.3;o[k+3]=255;break}
+    }
+  }
+  return o;
+}
+
+function draw(B,Rc,Lk,dir,f){
+  const{P,R,X}=B,walk=f<4,ph=walk?f:0,by=walk?-(f&1):(f==5?-1:0);
+  const tw=Rc.tw,tH=Rc.tH,legTop=24-Rc.legH,ty=legTop-tH+by,hy=ty-9;
+  const x0=8-tw/2,fr=dir==0,bk=dir==1,sd=dir==2;
+  const sk=Rc.skin,sk2=Rc.sk2,c=Lk.c,d=Lk.d||dk(c,.72),a=Lk.a,pants=Lk.p||dk(c,.7),boot=Lk.b||"#4a3328",steel="#aeb7c4",wood="#8a6a3b";
+  const lw=tw==8?3:2,hairC=Rc.hair,hair2=Rc.hair2,hl=lt(hairC,.4),fc=Rc.fin||"#5fd3e8",fl=lt(fc,.55);
+  const aA=walk?[2,0,-2,0][ph]:0,lL=walk?[0,1,0,0][ph]:0,lR=walk?[0,0,0,1][ph]:0,sa=walk?[1,0,-1,0][ph]:0;
+  const hand=Lk.w=="fist"?a:sk,rb=Lk.robe?(Lk.coat?2:3):0,O=Lk.oc||a;
+  const L0=sd?4:3,Wd=sd?9:10,cx=sd?8:7.5,cen=w=>Math.round(cx-(w-1)/2);
+  const sx0=tw==8?5:6,sw=tw==8?7:5,eyeY=hy+(Rc.beard?4:5),sway=[0,1,0,-1][f&3];
+  const long=Rc.hs=="long",tail=Rc.hs=="tail";
+  const leg=(x,w,lift,col)=>{const top=legTop-1,bot=23-lift;R(x,top,w,bot-top+1,col);R(x,bot-1,w,2,boot);P(x,bot-1,lt(boot,.3))};
+  const legS=(x,lift,col,bc)=>{const top=legTop-1,bot=23-lift;R(x,top,3,bot-top+1,col);R(x,bot-1,3,2,bc);P(x-1,bot,bc)};
+  const skirt=(xs,w,sh)=>{if(!rb)return;const sy=ty+tH;R(xs,sy,w,rb,c);R(xs+w-1,sy,1,rb,d);R(xs+sh,sy+rb-1,w,1,a)};
+  const torso=(xs,w)=>{R(xs,ty,w,tH,c);R(xs+w-1,ty,1,tH,d);R(xs,ty+tH-2,w,1,Lk.arm?"#5a3d2b":a);R(xs,ty+tH-1,w,1,d);if(Lk.arm&&fr)R(xs+1,ty+1,w-2,3,lt(c,.28))};
+
+  /* ---- 武器（gx=握把欄位，gy=握把底端，s=+1/-1 向外側） ---- */
+  const wp=(k,gx,gy,s)=>{
+    const RS=(off,w,y,h,col)=>R(s>0?gx+off:gx-off-w+1,y,w,h,col);
+    switch(k){
+    case"sword":R(gx,gy-9,1,6,"#e6edf5");P(gx,gy-10,"#fff");R(gx-1,gy-3,3,1,a);R(gx,gy-2,1,3,"#6b4a2f");P(gx,gy+1,a);break;
+    case"katana":R(gx,gy-12,1,9,"#e9eef5");P(gx+s,gy-13,"#fff");R(gx-1,gy-3,3,1,"#2a2a33");R(gx,gy-2,1,3,"#2a2a33");P(gx,gy+1,a);break;
+    case"axe":{const b=Lk.big;R(gx,gy-8,1,12,"#7a5230");RS(1,b?4:3,gy-9,b?6:4,steel);RS(b?4:3,1,gy-9,b?6:4,"#f4f7fb");break}
+    case"hammer":R(gx,gy-7,1,10,"#7a5230");R(gx-2,gy-10,5,4,steel);R(gx-2,gy-10,5,1,lt(steel,.5));break;
+    case"dagger":R(gx,gy-4,1,3,"#e6edf5");R(gx-1,gy-1,3,1,a);R(gx,gy,1,2,"#4a3328");break;
+    case"bow":{const o=[0,1,1,2,2,2,2,2,2,1,1,0];R(gx,gy-8,1,10,"#e8e8e8");o.forEach((v,i)=>P(gx+s*v,gy-9+i,"#8a5a2b"));if(Lk.big){P(gx+s*2,gy-6,a);P(gx+s*2,gy-1,a)}break}
+    case"staff":R(gx,gy-12,1,15,wood);R(gx-1,gy-15,3,3,O);X(gx-1,gy-15);X(gx+1,gy-15);X(gx-1,gy-13);X(gx+1,gy-13);P(gx,gy-14,lt(O,(f>>1)&1?.85:.6));break;
+    case"ring":R(gx,gy-11,1,14,"#e3b83c");[[-1,-15],[0,-15],[1,-15],[-1,-14],[1,-14],[-1,-13],[0,-13],[1,-13]].forEach(([i,j])=>P(gx+i,gy+j,"#e3b83c"));P(gx,gy-14,lt(a,.6));break;
+    case"wand":R(gx,gy-5,1,8,"#d9c7a0");P(gx,gy-8,a);P(gx-1,gy-7,a);P(gx+1,gy-7,a);P(gx,gy-6,a);P(gx,gy-7,"#fff");break;
+    case"star":R(gx,gy-12,1,15,"#6b5a3b");R(gx-2,gy-14,5,1,a);R(gx,gy-16,1,5,a);P(gx,gy-14,"#fff");P(gx-1,gy-15,lt(a,.5));P(gx+1,gy-13,lt(a,.5));break;
+    case"tome":R(gx-1,gy-5,4,5,dk(a,.8));R(gx+2,gy-4,1,3,"#f4f0e6");P(gx,gy-3,a);P(gx,gy-2,a);break;
+    case"lute":R(gx-1,gy-3,4,4,"#a8672e");X(gx-1,gy+0);P(gx,gy-1,"#3a2412");R(gx+1,gy-9,1,6,"#6b4a2f");R(gx+1,gy-10,2,1,"#6b4a2f");break;
+    case"tablet":R(gx-1,gy-6,4,6,"#3b4a55");R(gx,gy-5,2,4,"#8ff3ff");P(gx,gy-5+(f&1),"#fff");break;
+    case"orb":{const y=gy-7+((f>>1)&1);R(gx-1,y,3,3,O);X(gx-1,y);X(gx+1,y);X(gx-1,y+2);X(gx+1,y+2);P(gx,y+1,"#fff");P(gx+2,y-2+(f&1),lt(O,.7));break}
+    case"crystal":R(gx-1,gy-5,4,4,O);X(gx-1,gy-5);X(gx+2,gy-5);X(gx-1,gy-2);X(gx+2,gy-2);P(gx,gy-4,"#fff");P(gx+1,gy-3,lt(O,(f>>1)&1?.8:.4));R(gx-1,gy-1,4,1,"#6b4a2f");break;
+    case"ribbon":for(let i=0;i<7;i++){const x=gx+s*(1+Math.round(Math.sin((i+f*1.6)*.9)*1.6));P(x,gy-2-i,i&1?O:c);P(x+s,gy-2-i,i&1?c:O)}break;
+    }
+  };
+  const shield=(x,y)=>{R(x,y,5,4,steel);R(x+1,y+4,3,1,steel);P(x+2,y+5,steel);R(x,y,5,1,a);R(x+2,y+1,1,3,a);R(x+1,y+2,3,1,a)};
+
+  /* ---- 頭飾 ---- */
+  const hat=()=>{
+    const k=Lk.hat;if(!k)return;const hc=Lk.hc||a,h1=Lk.hm||steel;
+    if(Lk.mask){if(sd)R(4,hy+6,3,2,Lk.mask);else if(fr)R(L0+1,hy+6,Wd-2,2,Lk.mask)}
+    switch(k){
+    case"band":R(L0,hy+3,Wd,1,hc);if(sd){P(13,hy+3,hc);P(14,hy+4+(f&1),hc);P(14,hy+5+(f&1),hc)}else if(bk){R(7,hy+4,2,1,hc);R(5+((f>>1)&1),hy+4,2,1,hc);R(9-((f>>1)&1),hy+4,2,1,hc);R(5+((f>>1)&1),hy+5,1,2,hc);R(10-((f>>1)&1),hy+5,1,2,hc)}break;
+    case"helm":case"horn":{
+      R(L0,hy-1,Wd,4,h1);X(L0,hy-1);X(L0+Wd-1,hy-1);R(L0,hy+2,Wd,1,dk(h1,.75));
+      if(fr){R(L0,hy+3,1,3,h1);R(L0+Wd-1,hy+3,1,3,h1);R(L0+1,hy,2,1,lt(h1,.5))}
+      if(bk){R(L0,hy+3,Wd,5,h1);X(L0,hy+7);X(L0+Wd-1,hy+7);R(L0+1,hy+6,Wd-2,1,dk(h1,.8))}
+      if(sd){R(9,hy+3,4,5,h1);R(4,hy+3,1,2,h1);R(5,hy,2,1,lt(h1,.5))}
+      if(k=="helm"){const pl=Lk.pl||"#d33f3f";if(sd){R(8,hy-3,3,2,pl);R(11+((f>>1)&1),hy-2,2,2,pl)}else{R(cen(2),hy-4,2,3,pl);P(cen(2)+((f>>1)&1?1:0),hy-5,pl)}}
+      else{const b="#efe6cf";if(sd){P(8,hy-2,b);P(7,hy-3,b);P(7,hy-4,b)}else{[[-1,1],[-2,0],[-2,-1],[-1,-2]].forEach(([i,j])=>{P(L0+i,hy+j,b);P(L0+Wd-1-i,hy+j,b)})}}
+      break}
+    case"knot":{R(cen(4),hy-3,4,3,hairC);X(cen(4),hy-3);X(cen(4)+3,hy-3);R(cen(2),hy,2,1,hc);break}
+    case"hood":{
+      if(fr){R(L0,hy-1,Wd,4,c);X(L0,hy-1);X(L0+Wd-1,hy-1);R(L0,hy+3,2,5,c);R(L0+Wd-2,hy+3,2,5,c);R(L0,hy+2,Wd,1,d)}
+      else if(bk){R(L0,hy-1,Wd,10,c);X(L0,hy-1);X(L0+Wd-1,hy-1);R(L0+Wd-2,hy+1,1,7,d)}
+      else{R(4,hy-1,9,4,c);X(4,hy-1);R(9,hy+3,4,6,c);R(4,hy+2,9,1,d)}
+      break}
+    case"cap":{
+      const fe=Lk.fe||"#d33f3f";R(L0,hy-1,Wd,3,c);X(L0,hy-1);X(L0+Wd-1,hy-1);R(L0-1,hy+2,Wd+2,1,dk(c,.75));
+      if(fr){P(L0+Wd,hy-1,fe);P(L0+Wd+1,hy-2,fe);P(L0+Wd+1,hy-3,fe)}
+      else if(bk){P(L0+Wd-1,hy-2,fe);P(L0+Wd,hy-3,fe);P(L0+Wd,hy-4,fe)}
+      else{P(12,hy-1,fe);P(13,hy-2,fe);P(14,hy-2-sway,fe)}
+      break}
+    case"witch":{
+      const H=hy<2?5:6;R(L0-2,hy+1,Wd+4,1,d);R(L0-1,hy,Wd+2,1,c);
+      const wd=[8,6,4,4,2,2];for(let i=0;i<H;i++){const w=wd[i],sh=i>=4?1:0;R(cen(w)+sh,hy-1-i,w,1,i==0?a:c)}
+      R(cen(8)+7,hy-1,1,1,d);break}
+    case"circlet":{R(L0,hy+3,Wd,1,a);if(fr)R(cen(2),hy+3,2,2,Lk.gem||a);else if(sd)P(4,hy+3,Lk.gem||a);break}
+    case"visor":{if(fr){R(L0+1,hy+5,Wd-2,2,a);P(L0+2,hy+5,lt(a,.7))}else if(sd){R(4,hy+5,5,2,a);P(4,hy+5,lt(a,.7))}else R(L0,hy+5,Wd,1,dk(a,.7));break}
+    case"halo":{const y=hy-4;R(cen(4),y,4,1,a);P(cen(4)-1,y+1,a);P(cen(4)+4,y+1,a);R(cen(4),y+2,4,1,a);P(cen(4),y,lt(a,.6));break}
+    case"mitre":{R(cen(8),hy-1,8,3,c);R(cen(6),hy-2,6,1,c);R(cen(4),hy-3,4,1,c);R(cen(2),hy-4,2,1,c);R(cen(2),hy-5,2,6,a);R(cen(8),hy+1,8,1,a);break}
+    case"crown":{R(L0+1,hy,Wd-2,2,a);[0,3,6].forEach(i=>R(L0+1+i,hy-1,2,1,a));P(cen(2),hy,"#ff3b4a");if(!sd)P(cen(2)+1,hy,"#ff3b4a");break}
+    case"flower":{const x=bk?L0+2:L0+Wd-3,y=hy+2;P(x,y-1,O);P(x,y+1,O);P(x-1,y,O);P(x+1,y,O);P(x,y,"#fff3a0");break}
+    }
+  };
+
+  /* ================= 正面 / 背面 ================= */
+  if(fr||bk){
+    leg(x0,lw,lL,pants);leg(x0+tw-lw,lw,lR,dk(pants,.88));
+    skirt(x0-1,tw+2,walk?[1,0,-1,0][ph]:0);
+    torso(x0,tw);
+    if(fr){R(7,ty,2,1,sk);P(6,ty,a);P(9,ty,a);P(7,ty+1,a);P(8,ty+1,a)}
+    const arm=(x,y,left)=>{R(x,y,2,3,c);R(left?x:x+1,y,1,3,d);R(x,y+3,2,2,hand);if(Lk.arm)R(left?x-1:x,y-1,3,2,steel)};
+    const aLx=x0-2,aRx=x0+tw,aLy=ty+1+sa,aRy=ty+1-sa;
+    arm(aLx,aLy,1);arm(aRx,aRy,0);
+    if(Lk.sh)shield(fr?aLx-3:aRx-1,aLy);
+    // 頭
+    if(fr){
+      R(3,hy,10,9,sk);X(3,hy);X(12,hy);X(3,hy+8);X(12,hy+8);R(4,hy+8,8,1,sk2);R(12,hy+3,1,5,sk2);
+      R(5,eyeY,2,2,Rc.eye);R(9,eyeY,2,2,Rc.eye);P(5,eyeY,"#fff");P(9,eyeY,"#fff");
+      if(Rc.beard){R(4,eyeY-1,3,1,hair2);R(9,eyeY-1,3,1,hair2)}else{P(7,hy+7,"#b4604f");P(8,hy+7,"#b4604f");P(4,hy+7,"#f3a6a0");P(11,hy+7,"#f3a6a0")}
+      // 耳朵
+      if(Rc.elf){[[2,5],[2,4],[1,4],[1,3],[0,2]].forEach(([i,j])=>{P(i,hy+j,sk);P(15-i,hy+j,sk)})}
+      else if(Rc.fin){[[2,3],[1,3],[1,2],[0,2],[0,1]].forEach(([i,j],n)=>{const col=n==2||n==4?fl:fc;P(i,hy+j,col);P(15-i,hy+j,col)})}
+      else{R(2,hy+5,1,2,sk2);R(13,hy+5,1,2,sk2)}
+      // 頭髮
+      R(3,hy,10,3,hairC);X(3,hy);X(12,hy);P(5,hy+1,hl);P(6,hy+1,hl);R(11,hy+1,2,2,hair2);
+      if(tail){R(3,hy+3,5,1,hairC);R(10,hy+3,3,1,hairC);R(3,hy+4,1,5,hairC);R(12,hy+4,1,5,hairC);P(8,hy+3,hair2)}
+      else if(Rc.beard){R(3,hy+3,1,7,hairC);R(12,hy+3,1,7,hairC)}
+      else{R(3,hy+3,4,1,hairC);R(9,hy+3,4,1,hairC);R(3,hy+4,1,2,hairC);R(12,hy+4,1,2,hairC)}
+      if(Rc.beard){R(4,hy+6,8,3,hairC);R(5,hy+9,6,3,hairC);R(6,hy+12,4,1,hair2);R(5,hy+11,6,1,hair2);R(4,hy+8,8,1,hair2);R(7,hy+7,2,1,lt(hairC,.25))}
+      if(long){R(2,hy+4,2,10,hairC);R(12,hy+4,2,10,hairC);R(2,hy+4,1,10,hair2);R(13,hy+4,1,10,hair2);X(2,hy+13);X(13,hy+13);P(4,hy+2,"#fff")}
+    }else{
+      R(3,hy,10,9,hairC);X(3,hy);X(12,hy);X(3,hy+8);X(12,hy+8);
+      R(4,hy+5,8,3,hair2);R(6,hy+2,1,6,hair2);R(9,hy+2,1,6,hair2);P(5,hy+1,hl);P(6,hy+1,hl);
+      if(Rc.elf){[[2,5],[2,4],[1,4],[1,3],[0,2]].forEach(([i,j])=>{P(i,hy+j,sk);P(15-i,hy+j,sk)})}
+      else if(Rc.fin){[[2,3],[1,3],[1,2],[0,2],[0,1]].forEach(([i,j],n)=>{const col=n==2||n==4?fl:fc;P(i,hy+j,col);P(15-i,hy+j,col)})}
+      else{R(2,hy+5,1,2,sk2);R(13,hy+5,1,2,sk2)}
+      if(long){R(3,hy+9,10,6,hairC);R(3,hy+9,10,1,hair2);R(5,hy+10,1,5,hair2);R(8,hy+10,1,5,hair2);R(10,hy+10,1,5,hair2);X(3,hy+14);X(12,hy+14);X(4,hy+14);X(11,hy+14)}
+      else if(tail){const px=7+sway;R(7,hy+2,2,2,a);R(px,hy+4,2,5,hairC);R(px+(sway>0?1:0),hy+9,2,2,hair2)}
+      else if(Rc.beard){R(3,hy+6,1,3,hairC);R(12,hy+6,1,3,hairC)}
+    }
+    hat();
+    if(fr){wp(Lk.w,aRx+2,aRy+4,1);if(Lk.w=="ribbon")wp("ribbon",aLx-1,aLy+4,-1);if(Lk.two)wp("dagger",aLx-1,aLy+4,-1)}
+    else{wp(Lk.w,aLx-1,aLy+4,-1);if(Lk.w=="ribbon")wp("ribbon",aRx+2,aRy+4,1);if(Lk.two)wp("dagger",aRx+2,aRy+4,1)}
+  }
+  /* ================= 側面（面向左） ================= */
+  else{
+    // 身體後方的長髮 / 馬尾
+    if(long){R(9,hy+3,4,12,hairC);R(12,hy+3,1,12,hair2);X(9,hy+14);X(12,hy+14)}
+    if(tail){const px=13+(sway>0?1:0);R(12,hy+2,1,2,a);R(13,hy+3,2,2,hairC);R(px,hy+5,2,4,hairC);R(px,hy+8,1,2,hair2)}
+    legS(7+aA,lR,dk(pants,.8),dk(boot,.8));legS(7-aA,lL,pants,boot);
+    skirt(sx0-1,sw+2,-Math.sign(aA));
+    torso(sx0,sw);R(7,ty,2,1,sk);
+    const nx=7+aA/2,fx=8-aA/2;
+    R(fx,ty+1,2,3,dk(c,.8));R(fx,ty+4,2,2,dk(hand,.85));
+    R(nx,ty+1,2,3,c);R(nx,ty+4,2,2,hand);R(nx,ty+1,1,3,lt(c,.15));
+    if(Lk.arm)R(nx-1,ty,3,2,steel);
+    if(Lk.sh){R(sx0-2,ty+1,3,5,steel);P(sx0-2,ty+6,steel);R(sx0-2,ty+1,3,1,a);P(sx0-1,ty+3,a)}
+    wp(Lk.w,nx-2,ty+5,-1);if(Lk.w=="ribbon")wp("ribbon",fx+3,ty+5,1);
+    // 頭
+    R(4,hy,9,9,sk);X(4,hy);X(12,hy);X(12,hy+8);X(4,hy+8);R(5,hy+8,7,1,sk2);
+    R(5,eyeY,1,2,Rc.eye);P(3,hy+6,sk);if(!Rc.beard){P(4,hy+7,"#b4604f");P(6,hy+7,"#f3a6a0")}else R(4,hy+3,3,1,hair2);
+    R(4,hy,9,3,hairC);X(4,hy);X(12,hy);P(6,hy+1,hl);P(7,hy+1,hl);R(9,hy+3,4,5,hairC);R(11,hy+3,2,5,hair2);R(4,hy+3,2,1,hairC);
+    if(Rc.beard){R(4,hy+6,5,3,hairC);R(5,hy+9,4,3,hairC);R(5,hy+11,4,1,hair2);R(4,hy+8,5,1,hair2)}
+    if(Rc.elf){R(9,hy+5,2,1,sk);R(11,hy+4,2,1,sk);P(13,hy+3,sk)}
+    else if(Rc.fin){R(9,hy+4,2,3,fc);P(10,hy+3,fc);P(11,hy+3,fl);P(11,hy+4,fl)}
+    else{R(9,hy+5,1,2,sk2)}
+    hat();
+  }
+}
+
+function render(race,cls,dir,f){
+  const Rc=RACES[race]||RACES.人類,Lk=LOOK[cls]||LOOK.拳法家,flip=dir==3;
+  const B=Buf();draw(B,Rc,Lk,flip?2:dir,f);
+  const o=outline(B.d);
+  if(flip)for(let y=0;y<SH;y++)for(let x=0;x<SW>>1;x++)for(let i=0;i<4;i++){const p=(y*SW+x)*4+i,q=(y*SW+(SW-1-x))*4+i,t=o[p];o[p]=o[q];o[q]=t}
+  return o;
+}
+return{RACES,LOOK,SW,SH,OX,OY,render};
+})();
+
+/* ===== 精靈快取與繪製：腳底中心 (fx,fy)，sc=放大倍率 ===== */
+const SSC=2,SPCACHE={};
+function spr(race,cls,dir,f){const k=race+"|"+cls+"|"+dir+"|"+f;let q=SPCACHE[k];if(!q){q=document.createElement("canvas");q.width=SPR.SW;q.height=SPR.SH;const x=q.getContext("2d"),im=x.createImageData(SPR.SW,SPR.SH);im.data.set(SPR.render(race,cls,dir,f));x.putImageData(im,0,0);SPCACHE[k]=q}return q}
+function drawSpr(ctx,race,cls,dir,f,fx,fy,sc){ctx.imageSmoothingEnabled=false;ctx.drawImage(spr(race,cls,dir,f),Math.round(fx-(SPR.OX+8)*sc),Math.round(fy-(SPR.OY+24)*sc),SPR.SW*sc,SPR.SH*sc)}
+
+/* ===== 像素圖示：16×16，程式繪製（戰鬥指令、技能、道具用） ===== */
+const IC=(()=>{
+const N=16,HC={};
+const hx=c=>HC[c]||(HC[c]=c.length==4?[1,2,3].map(i=>parseInt(c[i]+c[i],16)):[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)));
+const hs=a=>"#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+const dk=(c,k)=>hs(hx(c).map(v=>v*k)),lt=(c,k)=>hs(hx(c).map(v=>v+(255-v)*k));
+function B(){
+  const d=new Uint8ClampedArray(N*N*4);
+  const P=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=N||y>=N)return;const k=(y*N+x)*4,v=hx(c);d[k]=v[0];d[k+1]=v[1];d[k+2]=v[2];d[k+3]=255};
+  const R=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)P(x+i,y+j,c)};
+  const L=(x0,y0,x1,y1,c)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let i=0;i<=n;i++)P(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,c)};
+  const F=(fn,c)=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(fn(x,y))P(x,y,c)};
+  return{d,P,R,L,F};
+}
+const out=d=>{
+  const o=new Uint8ClampedArray(d);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const k=(y*N+x)*4;if(d[k+3])continue;
+    for(const[dx,dy]of[[0,1],[1,0],[-1,0],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=N||yy>=N)continue;const q=(yy*N+xx)*4;if(d[q+3]){o[k]=d[q]*.3;o[k+1]=d[q+1]*.3;o[k+2]=d[q+2]*.3;o[k+3]=255;break}}
+  }
+  return o;
+};
+const I={
+  sword(b){const{P,L}=b;
+    L(5,9,12,2,"#f4f8ff");L(6,9,13,2,"#b9c6d6");L(6,10,12,4,"#8b9bb0");
+    L(3,8,7,12,"#e3b83c");L(4,8,8,12,"#b88a1e");
+    L(4,11,2,13,"#7a4a2a");P(1,14,"#e3b83c");},
+  star(b){const{P,F}=b,s=(x,y)=>[Math.abs(x-7.5),Math.abs(y-7.5)];
+    F((x,y)=>{const[a,c]=s(x,y);return a*c<=3.4&&Math.max(a,c)<=6.5},"#ffd45e");
+    F((x,y)=>{const[a,c]=s(x,y);return a*c<=1.3&&Math.max(a,c)<=3.5},"#ffffff");
+    [[3,3],[2,3],[4,3],[3,2],[3,4],[12,12],[11,12],[13,12],[12,11],[12,13]].forEach(([x,y])=>P(x,y,"#8fd3ff"));},
+  pot(b,c){const{P,R}=b,rows={5:[6,9],6:[5,10],7:[4,11],8:[4,11],9:[4,11],10:[4,11],11:[4,11],12:[5,10],13:[6,9]};
+    R(6,1,4,2,"#b07a3e");R(7,3,2,2,"#e6f4fa");
+    for(const y in rows){const[a,z]=rows[y];R(a,+y,z-a+1,1,"#e6f4fa")}
+    for(let y=8;y<=13;y++){const[a,z]=rows[y];R(a+1,y,z-a-1,1,y==8?lt(c,.45):y==13?dk(c,.7):c)}
+    P(5,6,"#ffffff");P(5,7,"#ffffff");},
+  potR(b){I.pot(b,"#e5484d")},potB(b){I.pot(b,"#3b82f6")},potG(b){I.pot(b,"#3fbf6f")},
+  boot(b){const{R}=b;
+    R(6,2,4,8,"#c98b4a");R(6,2,4,2,"#e8c28a");R(6,9,8,3,"#c98b4a");R(6,12,9,2,"#5a3d2b");R(12,9,2,1,"#e8c28a");
+    R(1,4,3,1,"#cfe3ff");R(0,7,4,1,"#cfe3ff");R(1,10,3,1,"#cfe3ff");},
+  shield(b){const{R,P}=b;
+    [10,10,10,10,10,9,8,7,6,4,2].forEach((w,i)=>R(Math.round(8-w/2),2+i,w,1,"#8fa6c2"));
+    R(3,2,10,1,"#c5d3e4");R(7,3,2,8,"#e3b83c");R(4,5,8,2,"#e3b83c");P(4,3,"#ffffff");},
+  heal(b){const{R}=b;R(6,2,4,12,"#3fbf6f");R(2,6,12,4,"#3fbf6f");R(7,3,1,10,"#8ff0b0");R(3,7,10,1,"#8ff0b0");},
+  flame(b){const{F}=b,hw=y=>({2:1,3:1,4:2,5:2,6:3,7:4,8:4,9:5,10:5,11:5,12:4,13:3})[y]||0;
+    F((x,y)=>{const h=hw(y),c=y<=4?8.5:8;return h&&Math.abs(x-c)<h+.1},"#ff7a2a");
+    F((x,y)=>{const h=hw(y)-2;return y>=8&&h>0&&Math.abs(x-8)<h+.1},"#ffd45e");},
+  drop(b){const{F,P}=b,hw=y=>({2:1,3:1,4:1.5,5:2,6:3,7:3,8:4,9:4,10:5,11:5,12:4,13:3})[y]||0;
+    F((x,y)=>{const h=hw(y);return h&&Math.abs(x-7.5)<h},"#4aa3ff");
+    F((x,y)=>y>=10&&Math.abs(x-7.5)<hw(y)-1.5&&x>8,"#2f7fd8");P(5,9,"#ffffff");P(5,10,"#ffffff");P(6,8,"#cfe8ff");},
+  rock(b){const{R}=b,rows={3:[6,9],4:[4,11],5:[3,12],6:[2,13],7:[2,13],8:[2,13],9:[2,13],10:[3,13],11:[3,12],12:[5,11]};
+    for(const y in rows){const[a,z]=rows[y];R(a,+y,z-a+1,1,"#a89463")}
+    for(const y in rows){if(y>=8){const z=rows[y][1];R(z-3,+y,4,1,"#7a6a44")}}
+    R(6,3,3,1,"#d9c58f");R(4,4,3,1,"#d9c58f");R(3,5,2,1,"#d9c58f");R(5,8,2,1,"#8c7b50");R(8,6,2,1,"#8c7b50");},
+  wind(b){const{P}=b;[[4,"#8ff0d0"],[8,"#4fc9a4"],[12,"#8ff0d0"]].forEach(([y0,c])=>{for(let x=2;x<=13;x++){P(x,y0+Math.sin((x-2)*.65)*1.3,c);P(x,y0+1+Math.sin((x-2)*.65)*1.3,c)}})},
+  burst(b){const{F}=b,f=(x,y,k)=>{const dx=x-7.5,dy=y-7.5;return Math.hypot(dx,dy)<=k*(4.6+2.6*Math.cos(8*Math.atan2(dy,dx)))};
+    F((x,y)=>f(x,y,1),"#ff7a2a");F((x,y)=>f(x,y,.62),"#ffd45e");F((x,y)=>f(x,y,.3),"#ffffff");},
+  buff(b){const{R}=b,c="#7fe08a";
+    R(7,2,2,1,c);R(6,3,4,1,c);R(5,4,6,1,c);R(4,5,8,1,c);R(3,6,10,1,c);R(6,7,4,7,c);R(7,3,1,10,"#c8ffd0");},
+  leaf(b){const{F,L,P}=b,v=(x,y)=>[((x-7.5)-(y-7.5))/Math.SQRT2,((x-7.5)+(y-7.5))/Math.SQRT2];
+    F((x,y)=>{const[a,u]=v(x,y);return Math.abs(a)<=7&&Math.abs(u)<=3.6*(1-(a/7.4)**2)},"#4fcf6a");
+    F((x,y)=>{const[a,u]=v(x,y);return Math.abs(a)<=6&&u<-.3&&Math.abs(u)<=3*(1-(a/7)**2)},"#8ff0a0");
+    L(4,11,11,4,"#2a8a46");L(2,13,4,11,"#7a5a2a");},
+  pearl(b){const{F,R}=b;
+    F((x,y)=>Math.hypot(x-7.5,y-7.5)<=5.2,"#f3eeff");
+    F((x,y)=>Math.hypot(x-7.5,y-7.5)<=5.2&&(x-7.5)+(y-7.5)>3,"#cbbfea");R(5,5,2,2,"#ffffff");}
+};
+const names=Object.keys(I).filter(k=>k!="pot");
+return{names,make:(n)=>{const b=B();I[n](b);return out(b.d)},N};
+})();
+
+const IMG={};
+function ico(n,sz=24){if(!IMG[n]){const cv=document.createElement("canvas");cv.width=cv.height=IC.N;const x=cv.getContext("2d"),im=x.createImageData(IC.N,IC.N);im.data.set(IC.make(n));x.putImageData(im,0,0);IMG[n]=cv.toDataURL()}return `<img class="ic" width="${sz}" height="${sz}" src="${IMG[n]}" alt="">`}
+const ITICO={海草:"leaf",珍珠:"pearl",回復藥:"potR",魔力藥:"potB",精力飲:"potG"};
+const skIcon=k=>{const o=SK[k];if(!o)return"star";if(o.g||o.sh)return"shield";if(o.hl)return"heal";if(o.bf||o.ds)return"buff";
+  if(o.m){const e={水:"drop",火:"flame",地:"rock",風:"wind"}[o.e];if(e)return e;return o.t=="m"?"star":(o.n>1||o.m>=1.6?"burst":"sword")}return"star"};
+/* ===== 設定：Firebase =====
+ Firebase 專案 mmorpg-3448d 的 Web 設定（apiKey 本來就是公開的，真正的保護是資料庫規則，見 firebase-rules.json）。
+ 有 apiKey → 「正式登入」（Firebase Authentication：電子郵件/密碼＋Google）；把 apiKey 清空則退回「簡易帳號」模式（安全性低，只適合測試）。 */
+const CFG={
+  apiKey:"AIzaSyD-JnEHz3MKgcKgXyv70P2_55M8QB8cfIY",
+  authDomain:"mmorpg-3448d.firebaseapp.com",
+  databaseURL:"https://mmorpg-3448d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"mmorpg-3448d",
+  storageBucket:"mmorpg-3448d.firebasestorage.app",
+  messagingSenderId:"388427384485",
+  appId:"1:388427384485:web:fa85c4cec63e1eb4d42f4c"};
+const ROOT="evana",TS=32,W=48,H=36,$=id=>document.getElementById(id);
+let db=null,mine=null,off=0,online=false,auth=null;
+try{firebase.initializeApp(CFG);db=firebase.database();if(CFG.apiKey&&typeof firebase.auth=="function")auth=firebase.auth()}catch(e){console.warn("Firebase 未啟用，單機模式",e)}
+let MODE=!db?"local":auth?"auth":"simple"; // auth＝Firebase 正式登入　simple＝簡易帳號　local＝單機
+const SV=db?firebase.database.ServerValue.TIMESTAMP:0;
+function netTxt(){$("uNet").textContent=!db?"⚪ 單機模式（不連線）":online?"🟢 已連線・同一個世界":"🔴 連線中…"}
+if(db){
+  db.ref(".info/serverTimeOffset").on("value",s=>off=s.val()||0);
+  db.ref(".info/connected").on("value",s=>{online=!!s.val();if(online&&mine)mine.onDisconnect().remove();netTxt()});
+}
+const now=()=>Date.now()+off;
+const rid=()=>Math.random().toString(36).slice(2,10);
+let uid;try{uid=localStorage.evana_uid||(localStorage.evana_uid=rid())}catch(e){uid=rid()}
+
+/* ===== 帳號與雲端存檔 =====
+ auth  ：角色名稱轉成內部 email → Firebase 登入 → 角色存在 chars/{uid}
+ simple：密碼以 PBKDF2 雜湊後存在 acct/{名稱}（任何人可讀寫資料庫時並不安全，請勿用常用密碼）
+ local ：單機，只存瀏覽器
+ 同一帳號只允許一個連線：後登入者會把前一個連線踢下線，避免兩邊互相覆蓋存檔。 */
+const hex=u8=>[...new Uint8Array(u8)].map(b=>b.toString(16).padStart(2,"0")).join(""),te=s=>new TextEncoder().encode(s);
+const akeyOf=n=>hex(te(n.toLowerCase())),mailOf=n=>"u"+akeyOf(n)+"@evana.game";
+let akey="",SID=rid(),kicked=0,dirty=0,cT=0,sync="",inQ=0;
+const cref=()=>db.ref(`${ROOT}/${MODE=="auth"?"chars/"+uid:"acct/"+akey}`);
+const cloudOn=()=>!!(db&&MODE!="local"&&uid&&!kicked&&me);
+const tmo=(p,ms=15000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({msg:"連線逾時，請稍後再試"}),ms))]);
+async function pbk(pw,salt){
+  if(!(window.crypto&&crypto.subtle))throw{msg:"此環境不支援加密功能（請用 https 網址開啟）"};
+  const k=await crypto.subtle.importKey("raw",te(pw),"PBKDF2",false,["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({name:"PBKDF2",salt:te(salt),iterations:120000,hash:"SHA-256"},k,256));
+}
+async function claimName(n){ // 角色名稱登記表（Google 與電子郵件登入共用，名稱不可重複）
+  const r=await tmo(db.ref(`${ROOT}/names/${akeyOf(n)}`).transaction(cur=>cur==null||cur===uid?uid:undefined));return r.committed;
+}
+async function acctRegister(n,pw){
+  if(MODE=="auth"){const c=await tmo(auth.createUserWithEmailAndPassword(mailOf(n),pw));uid=c.user.uid;
+    if(!(await claimName(n))){try{await c.user.delete()}catch(e){}throw{msg:"這個角色名稱已被使用"}}}
+  else{
+    akey=akeyOf(n);const s=rid()+rid(),h=await pbk(pw,s);
+    const r=await tmo(db.ref(`${ROOT}/acct/${akey}`).transaction(cur=>cur?undefined:{s,h,n,t:SV}));
+    if(!r.committed)throw{msg:"這個角色名稱已被使用"};uid="s_"+akey;
+  }
+}
+async function acctLogin(n,pw){ // 回傳角色資料；帳號存在但還沒有角色時回傳 null
+  let raw;
+  if(MODE=="auth"){const c=await tmo(auth.signInWithEmailAndPassword(mailOf(n),pw));uid=c.user.uid;claimName(n).catch(()=>{});raw=(await tmo(cref().child("d").once("value"))).val()}
+  else{
+    akey=akeyOf(n);const a=(await tmo(db.ref(`${ROOT}/acct/${akey}`).once("value"))).val();
+    if(!a||!a.h||(await pbk(pw,a.s))!==a.h)throw{msg:"名稱或密碼錯誤"};uid="s_"+akey;raw=a.d;
+  }
+  return raw?pickNewer(JSON.parse(raw)):null;
+}
+function pickNewer(c){try{const l=JSON.parse(localStorage["evana_save_"+uid]);if(l&&l.n==c.n&&(l.sv||0)>(c.sv||0))return l}catch(e){}return c} // 本機備份比雲端新（上次沒存成功）就用本機的
+function startSession(){ // 宣告本連線為目前使用者；其他裝置同帳號會被踢下線
+  const r=cref().child("sid");r.set(SID);
+  r.on("value",s=>{const v=s.val();if(v&&v!==SID&&!kicked){kicked=1;if(mine)mine.remove();$("uOver").style.display="flex"}});
+}
+function flush(){
+  cT=0;if(!dirty||!cloudOn())return Promise.resolve();dirty=0;sync="saving";
+  return cref().update({d:JSON.stringify(me),n:me.n,lv:me.lv,r:me.r,c:me.c,t:SV})
+    .then(()=>{sync="ok"}).catch(e=>{dirty=1;sync="err";console.warn("雲端存檔失敗",e)});
+}
+const syncTxt=()=>MODE=="local"?"本機存檔":kicked?"已中斷":sync=="saving"?"☁ 存檔中…":sync=="err"?"☁ 存檔失敗，重試中":dirty?"☁ 待存檔":"☁ 已同步";
+async function logout(){
+  if(me)save();await Promise.race([flush(),new Promise(r=>setTimeout(r,2500))]);
+  try{if(mine)await mine.remove()}catch(e){}try{if(auth)await auth.signOut()}catch(e){}
+  location.reload();
+}
+
+/* ===== 資料表 ===== */
+const EL={水:"#4aa3ff",火:"#ff6a3d",地:"#c49a55",風:"#6fe0a0"},BEAT={水:"火",火:"風",風:"地",地:"水"};
+const mult=(a,b)=>!a||!b?1:BEAT[a]==b?1.5:BEAT[b]==a?.7:1;
+const RACE={
+  人類:{e:"",hp:1,atk:1,spd:1,c:"#f0c8a0",d:"均衡全能"},
+  人魚:{e:"水",hp:.9,atk:1.2,spd:1,c:"#6ad0ff",d:"水靈祝福・高魔力"},
+  矮人:{e:"地",hp:1.35,atk:1,spd:.9,c:"#d0a060",d:"荒野求生・高體質"},
+  風行者:{e:"風",hp:.9,atk:1,spd:1.25,c:"#a0f0c0",d:"高敏捷"}};
+/* 職業：[生命, 攻擊, 射程px, 速度] —— 要加職業就在這裡加一行 */
+const CLS={拳法家:[1.1,1.1,36,1.05],騎士:[1.3,.95,40,.95],戰士:[1.25,1.1,40,.95],武者:[1.05,1.2,44,1],盜賊:[.9,1.15,36,1.2],弓箭手:[.9,1.1,170,1],魔法師:[.8,1.4,150,.95],元素師:[.85,1.3,140,1],數位解析師:[.9,1.2,130,1.05],念力師:[.85,1.25,140,1],結界師:[1.1,.9,120,.95],舞蹈家:[.95,1,100,1.15],吟遊詩人:[.9,1,130,1.05],占卜師:[.85,1.1,130,1],修士:[1.15,.95,90,1],大神官:[1.1,1,120,1]};
+const SUP=["結界師","舞蹈家","吟遊詩人","占卜師","修士","大神官"];
+const MAPS=[
+  {n:"伊凡那城",c:"#3f6b3f",c2:"#3a643b",dc:"#2a5e30"},
+  {n:"水之海岸",e:"水",c:"#2f6f8f",c2:"#2a6585",dc:"#8fd0ee",mat:[["珍珠","#f4f4ff"],["海草","#3fbf7f"]],mon:["水母","魚人"]},
+  {n:"火之荒原",e:"火",c:"#7a3b2c",c2:"#703526",dc:"#3a1a14",mat:[["火晶","#ff8a4a"],["熔岩礦","#e05a2a"]],mon:["火蜥","炎魔"]},
+  {n:"大地礦脈",e:"地",c:"#6b5a3a",c2:"#62532f",dc:"#4a3f2a",mat:[["鐵礦","#b8c0cc"],["木材","#a0703a"]],mon:["岩蜥","石像鬼"]},
+  {n:"風之高原",e:"風",c:"#4a7a5a",c2:"#437152",dc:"#8ab89a",mat:[["羽毛","#f0f0c0"],["風晶","#8ff0d0"]],mon:["風妖","猛禽"]}];
+const TP=[0,[W/2,3],[W-3,H/2],[W/2,H-3],[3,H/2]],BP=[W/2,H-3]; // 城內通往各地圖的傳送門 / 地圖內返回城鎮的傳送門
+
+const BRESP=300000; // BOSS 被擊敗後 5 分鐘重生
+const BOSS={ // 各屬性地圖右上角的區域 BOSS：全服共用血量，可多人同時討伐；pi：0 物理型 1 魔法型
+  水:{n:"潮聲海妖 瀾姬",lv:12,hp:3800,atk:30,exp:260,pi:1},
+  火:{n:"熔岩巨像 赫菲斯",lv:14,hp:4600,atk:34,exp:320,pi:0},
+  地:{n:"山嶽泰坦 岩脊",lv:14,hp:5400,atk:32,exp:320,pi:0},
+  風:{n:"風暴龍 嵐翼",lv:16,hp:4400,atk:38,exp:380,pi:1}};
+const BD={水:["海妖王冠","瀾姬之淚"],火:["巨像熔心","赫菲斯鎚片"],地:["泰坦之心","岩脊碎片"],風:["暴風龍珠","嵐翼之鱗"]}; // BOSS 專屬掉落（第一個必掉）
+const SP={水:"水之精魄",火:"火之精魄",地:"地之精魄",風:"風之精魄"};                                                  // 稀有怪掉落
+const dn=mm=>(mm.rare?"★稀有 ":"")+mm.nm;
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// 所有玩家用同一個種子生成地圖、怪物、資源點 → 世界一致
+MAPS.forEach((m,k)=>{
+  const r=rng(k*7919+17),g=m.g=new Uint8Array(W*H),ps=k?[BP]:TP.slice(1);
+  const near=(x,y,d)=>ps.some(p=>Math.hypot(p[0]-x,p[1]-y)<d)||(k?Math.hypot(W/2-x,H-5-y)<4||Math.hypot(W-9-x,9-y)<6:Math.hypot(W/2-x,H/2-y)<5);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)g[y*W+x]=(x==0||y==0||x==W-1||y==H-1)?1:(!near(x,y,5)&&r()<(k?.09:.04))?2:0;
+  m.mons=[];m.res=[];if(!k)return;
+  const spot=()=>{let x,y,n=0;do{x=2+(r()*(W-4)|0);y=2+(r()*(H-4)|0)}while((g[y*W+x]||near(x,y,7))&&n++<60);return[x,y]};
+  for(let i=0;i<16;i++){const[x,y]=spot(),lv=(x>W/2?5:1)+i%3,rr=i==5||i==12; // 第 5、12 隻是稀有怪（較強，掉精魄）
+    m.mons.push({hx:x*TS+16,hy:y*TS+16,ph:r()*6.28,lv:lv+(rr?2:0),nm:m.mon[i%2],mhp:Math.round((20+lv*14)*(rr?2.6:1)),atk:Math.round((3+lv*2)*(rr?1.3:1)),exp:(8+lv*5)*(rr?3:1),rare:rr?1:0})}
+  {const B=BOSS[m.e];m.mons.push({hx:(W-9)*TS+16,hy:9*TS+16,ph:0,lv:B.lv,nm:B.n,mhp:B.hp,atk:B.atk,exp:B.exp,boss:1})} // 最後一個 = 區域 BOSS
+  for(let i=0;i<14;i++){const[x,y]=spot();m.res.push({x:x*TS+16,y:y*TS+16,mi:i%2})}
+});
+const mp=(mm,T)=>mm.boss?[mm.hx,mm.hy+Math.sin(T/700)*3]:[mm.hx+Math.sin(T/1900+mm.ph)*30,mm.hy+Math.cos(T/2300+mm.ph*1.7)*30]; // 怪物位置只由時間決定，不需同步
+const eff=(mm,r)=>{if(!r)return mm.mhp;const dt=now()-r.t;if(mm.boss)return r.hp<=0?(dt>BRESP?mm.mhp:0):(dt>180000?mm.mhp:r.hp);return r.hp<=0?(dt>15000?mm.mhp:0):(dt>20000?mm.mhp:r.hp)}; // 目前血量（死亡15秒重生）
+const REC={},OTH={};
+const rAvail=i=>{const r=REC[`res/${me.m}/${i}`];return !r||now()-r.t>30000}; // 資源點30秒重生
+
+/* ===== 角色 ===== */
+let me=null;
+const mhp=()=>Math.round((50+me.lv*12)*RACE[me.r].hp*CLS[me.c][0]*(1+pv("hb")))+gv("hp");
+const MEP=100,ATN=[["str","力量","物攻"],["end","耐力","物攻"],["agi","敏捷","時間條速度"],["rea","反應","命中率"],["wis","智慧","魔攻(少)"],["cha","魅力","魔攻(多)"],["wil","毅力","魔防"],["ins","悟性","降低AP消耗"]];
+const RA={人類:{},人魚:{cha:3,wis:1,str:-1},矮人:{end:3,wil:1,agi:-1},風行者:{agi:3,rea:2,end:-1}}; // 種族屬性加成
+const baseAt=r=>{const a={};ATN.forEach(([k])=>a[k]=5+((RA[r]||{})[k]||0));return a};
+const patk=()=>(4+me.at.str*1.2+me.at.end*.6+gv("pa"))*CLS[me.c][1]*(1+pv("pa"));   // 力量、耐力 → 物攻（+裝備）
+const matk=()=>(4+me.at.cha*1.4+me.at.wis*.4+gv("ma"))*CLS[me.c][1]*(1+pv("ma"));   // 魅力(大)、智慧(小) → 魔攻（+裝備）
+const mdef=()=>Math.round(me.at.wil*.8+gv("mf"));                           // 毅力 → 魔防（+裝備）
+const hitr=mm=>Math.min(.98,Math.max(.3,.75+pv("ht")+gv("ht")+(me.at.rea-(3+mm.lv*1.2))*.02)); // 反應 → 命中率
+const atbr=()=>(.15+me.at.agi*.03)*(1+pv("ag")+gv("ag"));                                        // 敏捷 → 時間條每秒集氣量
+const def=()=>gv("df")+(me.lv>>1);
+const spd=()=>120*RACE[me.r].spd*CLS[me.c][3];
+const need=()=>10+me.lv*12; // APexp 分母
+let lastCloud=0;
+function save(soft){ // 先存本機；重要變動（戰利品、升級、鍛造…）延遲 2.5 秒合併後存到雲端，例行自動存檔（soft）每 60 秒才上傳一次
+  if(!me)return;
+  if(!inQ){inQ=1;try{chkQ()}finally{inQ=0}}
+  me.sv=Date.now();try{localStorage[MODE=="local"?"evana_save":"evana_save_"+uid]=JSON.stringify(me)}catch(e){}
+  if(soft===1&&performance.now()-lastCloud<60000)return;
+  lastCloud=performance.now();dirty=1;if(!cT&&cloudOn())cT=setTimeout(flush,2500);
+}
+addEventListener("beforeunload",()=>{if(me){save();flush()}});addEventListener("pagehide",()=>{if(me){save();flush()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&me)flush()});
+let sayT;function say(s){const e=$("uMsg");e.textContent=s;clearTimeout(sayT);sayT=setTimeout(()=>e.textContent="",2600)}
+function addItem(n,k){me.bag[n]=(me.bag[n]||0)+k;save();if(pk)showPanel()}
+function gain(x){me.xp+=Math.round(x*(1+pv("ex")));let up=0;while(me.xp>=need()){me.xp-=need();me.lv++;me.ap++;up=1}if(up){me.hp=mhp();say(`潛能點數 +1（AP ${me.ap}/${me.lv}）`);save()}}
+
+/* ===== 網路：玩家、怪物、資源、聊天 ===== */
+let sub=null;
+function listen(){ // 切換地圖時，重新訂閱該地圖的怪物與資源狀態
+  if(sub)sub.forEach(f=>f());sub=[];
+  if(!db)return;
+  for(const k in REC)delete REC[k];
+  if(!me.m)return;
+  for(const t of["mon","res"]){
+    const r=db.ref(`${ROOT}/${t}/${me.m}`),pre=`${t}/${me.m}/`;
+    const f=r.on("value",s=>{for(const k in REC)if(k.startsWith(pre))delete REC[k];const v=s.val()||{};for(const i in v)REC[pre+i]=v[i]});
+    sub.push(()=>r.off("value",f));
+  }
+}
+const alive=o=>!o.t||now()-o.t<40000,BUB={}; // 超過 40 秒沒心跳的玩家視為離線
+function initNet(){
+  if(!db)return;
+  const pr=db.ref(ROOT+"/players");mine=pr.child(uid);mine.onDisconnect().remove();
+  const up=s=>{if(s.key==uid)return;const v=s.val(),o=OTH[s.key]||{};if(o.rx==null||o.m!=v.m){o.rx=v.x;o.ry=v.y}Object.assign(o,v);OTH[s.key]=o};
+  pr.on("child_added",up);pr.on("child_changed",up);pr.on("child_removed",s=>{delete OTH[s.key]});
+  db.ref(ROOT+"/chat").limitToLast(30).on("child_added",s=>addChat(s.val()));
+}
+let lastPush=0,lx=0,ly=0;
+function push(force){
+  if(!mine)return;const t=performance.now();
+  if(!force&&(t-lastPush<130||(Math.abs(me.x-lx)+Math.abs(me.y-ly)<1&&t-lastPush<1500)))return;
+  lastPush=t;lx=me.x;ly=me.y;
+  mine.set({n:me.n,r:me.r,c:me.c,l:me.lv,m:me.m,x:Math.round(me.x),y:Math.round(me.y),f:bt?(bt.boss?2:1):0,ti:me.ti||"",t:SV});
+}
+function txn(path,fn,cb,fail){ // 交易式更新：多人同時操作同一隻怪也不會互相覆蓋
+  if(db)db.ref(`${ROOT}/${path}`).transaction(fn,(e,ok,s)=>{if(ok&&!e)cb(s.val());else if(fail)fail()},false);
+  else{const v=fn(REC[path]);if(v){if(v.t===SV)v.t=Date.now();REC[path]=v;cb(v)}else if(fail)fail()}
+}
+function addChat(v){const l=$("uLog"),d=document.createElement("div");d.textContent=`${v.n}：${v.s}`;if(v.sys)d.style.color="#ffd76a";if(v.u&&!v.sys)BUB[v.u]={s:v.s.slice(0,30),t:performance.now()};l.append(d);l.scrollTop=1e9;while(l.children.length>60)l.firstChild.remove()}
+function sendChat(s){s=s.trim().slice(0,80);if(!s||!me)return;const o={n:me.n,s,u:uid,t:SV};if(db)db.ref(ROOT+"/chat").push(o);else addChat(o)}
+function announce(s){const o={n:"【公告】",s,sys:1,t:SV};if(db)db.ref(ROOT+"/chat").push(o);else addChat(o)}
+
+/* ===== 戰鬥與採集 ===== */
+let fx=[],fl=[],tgt=null,dest=null,cd=0,grace=0,lastSave=0;
+const flt=(x,y,s,c)=>fl.push({x,y,s:String(s),c,t:performance.now()});
+/* ===== ATB 時間條戰鬥：敏捷決定集氣速度，集滿才能操作 攻擊／技能／道具（選單開啟時時間暫停） ===== */
+
+const SK={普攻:{m:1,c:0,e:"R",t:"p"},強擊:{m:1.7,c:6,e:"R",t:"p"},水術:{m:1.3,c:5,e:"水",t:"m"},火術:{m:1.3,c:5,e:"火",t:"m"},地術:{m:1.3,c:5,e:"地",t:"m"},風術:{m:1.3,c:5,e:"風",t:"m"},防禦:{c:0,sh:.4},治療:{c:8,hl:.35}};
+/* ===== 職業技能：每個職業 1 主動 + 1 被動，初次轉職到該職業時習得，轉職後保留 =====
+ 主動：c=MP t=p物理/m魔法 m=倍率 n=連擊數 e=屬性(R種族/W怪物弱點) ah=必中 dr=吸血 dl=延遲敵方時間條 hs=行動後我方時間條回到
+       sh=下次受傷倍率 hl=回復HP比例 mp=回復MP bf=[攻擊加成,持續次數] ds=[敵傷害減少,次數]
+ 被動：pa物攻 ma魔攻 hb血量 mq魔力 df物減 md魔減 ht命中 ag時間條速度 cr暴擊 dr吸血 hr每次行動回血 rg每次行動回MP ex經驗 dp掉寶 ev閃避 fs初始時間條 hl治療量 */
+const CS={
+  拳法家:["連環拳",{c:6,t:"p",m:.65,n:3,e:"R"},"鐵拳修練",{pa:.08}],
+  騎士:["衝鋒盾擊",{c:6,t:"p",m:1.3,dl:.5},"重甲訓練",{df:.12}],
+  戰士:["破甲斬",{c:7,t:"p",m:2},"戰鬥本能",{hb:.1}],
+  武者:["居合斬",{c:8,t:"p",m:2.1,ah:1},"見切",{ev:.1}],
+  盜賊:["偷襲",{c:5,t:"p",m:1.5,hs:.5},"妙手",{dp:.25,ev:.05}],
+  弓箭手:["精準射擊",{c:6,t:"p",m:1.6,ah:1},"鷹眼",{ht:.1}],
+  魔法師:["魔力爆發",{c:9,t:"m",m:2.3},"魔力親和",{ma:.1}],
+  元素師:["弱點撕裂",{c:8,t:"m",m:1.5,e:"W"},"元素親和",{ma:.06,md:.06}],
+  數位解析師:["弱點解析",{c:6,t:"m",m:1.2,e:"W",ds:[.25,2]},"資料運算",{ht:.08,mq:.1}],
+  念力師:["念動衝擊",{c:7,t:"m",m:1.8,dl:.4},"精神集中",{rg:1}],
+  結界師:["光之結界",{c:8,sh:.2},"結界親和",{md:.12,df:.06}],
+  舞蹈家:["戰舞",{c:7,bf:[.4,3]},"輕盈",{ag:.12}],
+  吟遊詩人:["安魂曲",{c:8,hl:.3,mp:6},"詩意",{ex:.1}],
+  占卜師:["命運占卜",{c:6,bf:[.3,3],ds:[.2,2]},"幸運",{cr:.1}],
+  修士:["淨化祈禱",{c:8,hl:.45},"虔誠",{hr:.03,hl:.15}],
+  // —— 高階職業 ——
+  大神官:["神聖降臨",{c:14,hl:.7,mp:10},"神之庇護",{md:.15,hr:.04}],
+  聖騎士:["聖光審判",{c:13,t:"m",m:2.6,hl:.2},"聖盾",{df:.15,md:.1}],
+  劍聖:["無雙亂舞",{c:14,t:"p",m:.95,n:4,ah:1},"劍心",{pa:.15,cr:.1}],
+  狂戰士:["狂暴衝擊",{c:12,t:"p",m:3.2,dr:.25},"嗜血",{dr:.08,pa:.12}],
+  暗殺者:["影殺",{c:12,t:"p",m:2.8,ah:1,hs:.7},"暗影",{ev:.15,cr:.12}],
+  神射手:["穿雲箭",{c:11,t:"p",m:3,ah:1},"鷹之眼",{ht:.15,cr:.1}],
+  大魔導師:["極大魔法",{c:16,t:"m",m:4,e:"W"},"魔導",{ma:.18,mq:.15}],
+  元素領主:["元素風暴",{c:13,t:"m",m:1.1,n:3,e:"W"},"元素支配",{ma:.12,md:.12}],
+  賢者:["真理演算",{c:12,t:"m",m:2.2,e:"W",ds:[.4,3],dl:.5},"智慧結晶",{ma:.12,ht:.1,mq:.1}],
+  星象師:["星辰預言",{c:12,bf:[.6,4],ds:[.35,3],hs:.5},"命運之輪",{cr:.18,fs:.3}],
+  結界宗師:["絕對領域",{c:14,sh:.05,ds:[.3,2],hl:.25},"領域支配",{md:.18,df:.12}],
+  樂舞宗師:["天籟之舞",{c:14,bf:[.5,4],hl:.35,mp:10,hs:.4},"風華絕代",{ag:.15,ex:.15}]};
+// 高階職業的轉職限制：累計 AP(等級)、曾經當過的職業、屬性門檻
+const ADV={
+  大神官:{lv:12,from:["修士"],at:{wil:12}},
+  聖騎士:{lv:15,from:["騎士","修士"],at:{end:12,wil:10}},
+  劍聖:{lv:15,from:["武者","戰士"],at:{str:14}},
+  狂戰士:{lv:14,from:["拳法家","戰士"],at:{str:13,end:14}},
+  暗殺者:{lv:15,from:["盜賊","弓箭手"],at:{agi:14}},
+  神射手:{lv:12,from:["弓箭手"],at:{rea:12}},
+  大魔導師:{lv:16,from:["魔法師","元素師"],at:{cha:14}},
+  元素領主:{lv:12,from:["元素師"],at:{wis:12,cha:10}},
+  賢者:{lv:16,from:["數位解析師","念力師"],at:{wis:15}},
+  星象師:{lv:14,from:["占卜師","念力師"],at:{wis:12}},
+  結界宗師:{lv:12,from:["結界師"],at:{wil:12}},
+  樂舞宗師:{lv:14,from:["舞蹈家","吟遊詩人"],at:{cha:12}}};
+Object.assign(CLS,{聖騎士:[1.35,1.15,44,.95],劍聖:[1.1,1.35,48,1.1],狂戰士:[1.3,1.35,40,1],暗殺者:[.95,1.35,36,1.3],神射手:[.95,1.3,180,1.05],大魔導師:[.85,1.6,150,.95],元素領主:[.9,1.5,140,1],賢者:[.95,1.45,130,1.05],星象師:[.9,1.3,130,1.05],結界宗師:[1.2,1.1,120,.95],樂舞宗師:[1,1.15,110,1.2]});
+SUP.push("結界宗師","樂舞宗師");
+for(const c in CS)SK[CS[c][0]]=CS[c][1];
+const pv=k=>(me.cl||[]).reduce((a,c)=>a+(CS[c][3][k]||0),0); // 所有學過職業的被動加總
+const skl=()=>[...me.sk,...me.cl.map(c=>CS[c][0])];
+const reqOk=k=>{const a=ADV[k];return !a?me.lv>=5:me.lv>=a.lv&&a.from.every(c=>me.cl.includes(c))&&Object.entries(a.at).every(([x,v])=>me.at[x]>=v)};
+const pc=v=>Math.round(v*100),PN={pa:"物攻",ma:"魔攻",hb:"HP",mq:"MP",df:"物理減傷",md:"魔法減傷",ht:"命中",ag:"時間條速度",cr:"暴擊率",dr:"吸血",hr:"每次行動回HP",ex:"經驗",dp:"掉寶率",ev:"閃避",fs:"初始時間條",hl:"治療量"};
+const psd=q=>Object.entries(q).map(([k,v])=>k=="rg"?`每次行動回MP+${v}`:`${PN[k]}+${pc(v)}%`).join("、");
+function skd(k){const o=SK[k],a=[`MP${o.c}`];
+  if(o.m)a.push(`${o.t=="m"?"魔攻":"物攻"}×${o.m}${o.n>1?"×"+o.n+"連擊":""}${o.e=="W"?"（打弱點屬性）":""}`);
+  if(o.ah)a.push("必中");if(o.dr)a.push(`吸血${pc(o.dr)}%`);if(o.hl)a.push(`回復${pc(o.hl)}%HP`);if(o.mp)a.push(`回MP ${o.mp}`);
+  if(o.sh)a.push(`下次受傷×${o.sh}`);if(o.bf)a.push(`攻擊+${pc(o.bf[0])}%（${o.bf[1]}次行動）`);if(o.ds)a.push(`敵傷害-${pc(o.ds[0])}%（${o.ds[1]}次）`);
+  if(o.dl)a.push(`敵時間條-${pc(o.dl)}%`);if(o.hs)a.push(`我方時間條回到${pc(o.hs)}%`);return a.join("，")}
+function clsH(){
+  const row=k=>{const a=ADV[k],ok=reqOk(k);
+    const rq=a?`Lv${a.lv}・曾為${a.from.join("＋")}${Object.entries(a.at).map(([x,v])=>"・"+ATN.find(t=>t[0]==x)[1]+v).join("")}`:"";
+    return `<button ${k==me.c||!ok?"disabled":""} onclick="chg('${k}')" style="margin:3px 3px 0 0">${k}</button>${a&&!ok?`<small class="dim">${rq}</small>`:""}`};
+  return `基本職業（Lv5 起，城內轉職；學過的職業技能與被動會保留）<br>${Object.keys(CLS).filter(k=>!ADV[k]).map(row).join("")}<hr>高階職業（需達成條件）<br>${Object.keys(ADV).map(row).join("<br>")}`}
+const SKC={防禦:1,強擊:2,水術:3,火術:3,地術:3,風術:3,治療:3}; // 學習技能的基礎 AP 消耗
+const ITEM={海草:["HP",40],珍珠:["MP",20],回復藥:["HP",60],魔力藥:["MP",30],精力飲:["EP",40]}; // 戰鬥中可用 HP/MP 道具；精力飲只能在背包使用
+const PAT=[[0,0,1,0,0],[0,1,0,0,1]];                             // 怪物行動：1=強攻(×1.8)；怪物類型0=物理、1=魔法
+const mmp=()=>Math.round((20+me.lv*3)*(1+pv("mq")));
+const locked=r=>r&&r.lk&&r.lk!=uid&&now()-r.lt<90000; // 別人正在跟這隻怪戰鬥
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+let bt=null;
+function engage(i){
+  if(bt)return;
+  const m=MAPS[me.m],mm=m.mons[i],path=`mon/${me.m}/${i}`;
+  const b=bt={i,mm,m,path,mh:mm.mhp,ph:"wait",pb:Math.min(.95,.5+pv("fs")),mb:.2,ready:0,busy:0,menu:0,n:0,guard:0,log:[],pi:mm.boss?BOSS[m.e].pi:mm.nm==m.mon[0]?0:1,boss:mm.boss?1:0};
+  if(mm.boss){const h=eff(mm,REC[path]);if(h<=0){bt=null;return}b.mh=h;return openBattle()} // BOSS：不上鎖，大家共用血量
+  const fail=()=>{if(bt==b){bt=null;grace=1.5}};
+  setTimeout(()=>{if(bt==b&&b.ph=="wait")fail()},4000);
+  const free=()=>txn(path,c=>c&&c.lk==uid?{hp:mm.mhp,t:SV}:undefined,()=>{});
+  txn(path,cur=>{if(eff(mm,cur)<=0||locked(cur))return;return{hp:mm.mhp,t:SV,lk:uid,lt:SV}},()=>{if(bt==b)openBattle();else free()},fail);
+}
+function openBattle(){
+  const b=bt,e=$("uBattle");b.ph="run";
+  e.style.background="#0b1020";
+  e.innerHTML=`<div id="bSc" style="background:linear-gradient(#10183a,${b.m.c} 52%,${b.m.c2} 52%)"><div id="bIm" class="bi box"></div><div id="bIn" class="bi box"></div><canvas id="bMe" width="${SPR.SW*4}" height="${SPR.SH*4}"></canvas><div id="bMon" class="bc${b.boss?" bos":""}"${b.boss?"":` style="background:${EL[b.m.e]}"`}>${b.boss?`<canvas id="bMonC" width="240" height="230"></canvas>`:dn(b.mm)}</div></div><div id="bBar"><span>你</span><div class="bar"><i id="bP" style="background:#3b82f6;width:50%"></i></div><span>敵</span><div class="bar"><i id="bE" style="background:#f59e0b;width:20%"></i></div></div><div id="bPan"></div>`;
+  e.style.display="flex";b.log=[b.boss?`⚔ BOSS【${b.mm.nm}】現身！（Lv${b.mm.lv}・${b.m.e}屬性・${b.pi?"魔法":"物理"}型）與其他玩家一起打倒它吧！`:`遭遇 Lv${b.mm.lv} ${dn(b.mm)}（${b.m.e}屬性・${b.pi?"魔法":"物理"}型）！`];
+  b.iv=setInterval(()=>tick(.05),50);bUpd();bPanel();push(true);
+}
+function tick(dt){
+  const b=bt;if(!b)return;if(b.ph!="end"){bSpr(b);if(b.boss)bBoss(b)}if(b.ph!="run"||b.busy)return;
+  if(b.boss){ // 與其他玩家共用 BOSS 血量
+    b.mh=Math.min(b.mh,eff(b.mm,REC[b.path]));if((b.uc=(b.uc||0)+dt)>.4){b.uc=0;bUpd()}
+    if(b.mh<=0)return bFinish("win");
+  }
+  if(!b.ready){ // 輪到你操作時（選單開啟）雙方時間條都暫停
+    b.pb=Math.min(1,b.pb+atbr()*dt*(b.slow>0?.5:1));if(b.slow>0)b.slow-=dt;
+    b.mb=Math.min(1,b.mb+(b.boss?.3*(b.phase==3?1.3:1):.2+b.mm.lv*.02)*dt);
+    if(b.pb>=1){b.ready=1;b.menu=0;bPanel()}else if(b.mb>=1)mAct(b);
+  }
+  $("bP").style.width=b.pb*100+"%";$("bE").style.width=b.mb*100+"%";
+}
+function bUpd(){
+  const b=bt;bSpr(b);
+  const st=`${b.slow>0?"🌀減速 ":""}${b.burn?"🔥灼燒 ":""}${b.arm?"🪨攻擊減弱 ":""}${b.bf?"⚔攻擊提升 ":""}${b.guard?"🛡防禦 ":""}`;
+  $("bIm").innerHTML=`<b>${me.n}</b> Lv${me.lv}<div class="bar"><i style="background:#5fd36b;width:${Math.max(0,me.hp/mhp()*100)}%"></i></div><small>HP ${Math.max(0,Math.ceil(me.hp))}/${mhp()}　MP ${Math.floor(me.mp)}/${mmp()}</small>${st?`<br><small>${st}</small>`:""}`;
+  const r=b.mh/b.mm.mhp,ph=r>.6?1:r>.3?2:3,n=b.boss?1+Object.values(OTH).filter(o=>o.m==me.m&&o.f==2&&alive(o)).length:0;
+  $("bIn").innerHTML=`<b>${b.boss?"BOSS ":""}Lv${b.mm.lv} ${dn(b.mm)}</b> <span style="color:${EL[b.m.e]}">${b.m.e}</span><div class="bar"><i style="background:#e5484d;width:${Math.max(0,r*100)}%"></i></div><small>HP ${Math.max(0,Math.ceil(b.mh))}/${b.mm.mhp}${b.boss?`　第${ph}階段・討伐者 ${n} 人`:""}</small>`;
+}
+const CMDS=[["atk","攻擊","sword","bAct('普攻')"],["skl","技能","star","bt.menu='sk';bPanel()"],["itm","道具","potR","bt.menu='it';bPanel()"],["flee","逃跑","boot","bAct('逃跑')"]];
+const cmdH=on=>`<div class="cmd">`+CMDS.map(([c,n,i,f])=>`<button class="${c}" ${on?"":"disabled"} onclick="${f}">${ico(i,32)}<span>${n}</span></button>`).join("")+`</div>`;
+function bPanel(){
+  const b=bt,back=`<button onclick="bt.menu=0;bPanel()">返回</button>`;
+  let h=`<div id="bLog">${b.log.slice(-30).join("<br>")}</div>`;
+  if(b.ph=="end")h+=`<button onclick="bEnd()">離開戰場</button>`;
+  else if(b.busy||!b.ready)h+=cmdH(0)+`<div class="dim" style="margin-top:6px">${b.busy?"行動中…":"時間條集氣中…（敏捷越高越快）"}</div>`;
+  else if(b.menu=="sk")h+=`<div class="sub">`+skl().map(k=>`<button ${me.mp<SK[k].c?"disabled":""} onclick="bAct('${k}')">${ico(skIcon(k),24)}<span>${k}${SK[k].c?`（${SK[k].c}MP）`:""}</span></button>`).join("")+back+`</div>`;
+  else if(b.menu=="it")h+=`<div class="sub">`+(Object.keys(ITEM).filter(k=>me.bag[k]&&ITEM[k][0]!="EP").map(k=>`<button onclick="bAct('@${k}')">${ico(ITICO[k]||"potR",24)}<span>${k} ×${me.bag[k]}（${ITEM[k][0]}+${ITEM[k][1]}）</span></button>`).join("")||`<span class="dim">沒有可用道具</span>`)+back+`</div>`;
+  else h+=cmdH(1)+`<div class="dim" style="margin-top:6px">時間條已滿，輪到你了！</div>`;
+  $("bPan").innerHTML=h;$("bLog").scrollTop=1e9;
+}
+const blog=s=>{bt.log.push(s);bPanel()};
+function bBoss(b){const e=$("bMonC");if(!e||!e.getContext)return;const x=e.getContext("2d");x.clearRect(0,0,e.width,e.height);x.save();x.scale(1.6,1.6);drawBoss(75,82,b.m.e,performance.now(),x,1);x.restore()}
+function bSpr(b){const e=$("bMe");if(!e||!e.getContext)return;const x=e.getContext("2d"),t=performance.now();x.clearRect(0,0,e.width,e.height);x.fillStyle="rgba(0,0,0,.3)";x.beginPath();x.ellipse(44,114,30,6,0,0,7);x.fill();
+  drawSpr(x,me.r,me.c,3,t<(b.lgT||0)?(t/80|0)%4:((t/450|0)%2?5:4),(SPR.OX+8)*4,(SPR.OY+24)*4,4)}
+function lunge(id,dir){if(id=="bMe"&&bt)bt.lgT=performance.now()+260;const e=$(id);e.style.transform=`translateX(${dir*60}px)`;setTimeout(()=>e.style.transform="",180)}
+function pop(id,s,col){const e=$(id),d=document.createElement("div");d.className="dmg";d.textContent=s;d.style.cssText=`left:${e.offsetLeft+e.offsetWidth/2-14}px;top:${e.offsetTop-12}px;color:${col}`;$("bSc").append(d);setTimeout(()=>d.remove(),900)}
+function rollEn(){const[k,v0]=EN[Math.random()*EN.length|0],r=Math.random();return[k,+(v0*(r<.05?2.2:r<.3?1.5:1)).toFixed(3)]}
+function bossHit(d){ // 把傷害寫進全服共用的 BOSS 血量（交易式，多人同時打不會互相覆蓋）
+  const b=bt,mm=b.mm;b.dealt=(b.dealt||0)+d;
+  txn(b.path,cur=>{const h=eff(mm,cur);if(h<=0)return;const nh=Math.max(0,h-d);return nh>0?{hp:nh,t:SV}:{hp:0,t:SV,kb:me.n}},s=>{if(s&&s.hp<=0&&s.kb==me.n)b.last=1});
+}
+async function bAct(s){ // 玩家行動
+  const b=bt;if(!b||b.ph!="run"||!b.ready||b.busy)return;
+  b.busy=1;b.ready=0;b.pb=0;b.menu=0;bPanel();
+  if(s=="逃跑"){if(Math.random()<.6){b.busy=0;blog("成功逃脫！");return bFinish("flee")}blog("逃跑失敗！")}
+  else if(s[0]=="@"){const k=s.slice(1),[t,v]=ITEM[k];me.bag[k]--;if(!me.bag[k])delete me.bag[k];
+    if(t=="HP")me.hp=Math.min(mhp(),me.hp+v);else me.mp=Math.min(mmp(),me.mp+v);
+    blog(`${me.n} 使用${k}，${t}回復 ${v}`);pop("bMe","+"+v,t=="HP"?"#7dff9a":"#7db8ff")}
+  else{
+    const sk=SK[s],had=b.bf;me.mp-=sk.c;
+    if(sk.m){
+      lunge("bMe",1);
+      const el=sk.e=="W"?Object.keys(BEAT).find(k=>BEAT[k]==b.m.e):sk.e=="R"?RACE[me.r].e:sk.e,mu=mult(el,b.m.e);
+      let tot=0,crit=0;
+      for(let i=0;i<(sk.n||1);i++){
+        if(!sk.ah&&Math.random()>hitr(b.mm))continue;
+        const cr=Math.random()<.05+pv("cr")+gv("cr");crit+=cr;
+        tot+=Math.max(1,Math.round((sk.t=="m"?matk():patk())*sk.m*(.9+Math.random()*.2)*mu*(1+gv("e"+el))*(had?1+had[0]:1)*(b.arm?.7:1)*(cr?1.6:1)));
+      }
+      if(!tot){blog(`${me.n} 使用${s}…但是 Miss 了！`);pop("bMon","Miss","#ccc")}
+      else{b.mh-=tot;if(b.boss)bossHit(tot);blog(`${me.n} 使用${s}${sk.n>1?`（${sk.n}連擊）`:""}，造成 ${tot} ${sk.t=="m"?"魔法":"物理"}傷害${crit?"（暴擊！）":""}${mu>1?"（剋制！）":mu<1?"（被抵抗）":""}`);pop("bMon",tot,crit?"#ff9a3c":"#ffe27a");
+        const dr=(sk.dr||0)+pv("dr")+gv("dr");if(dr){const h=Math.round(tot*dr);me.hp=Math.min(mhp(),me.hp+h);pop("bMe","+"+h,"#7dff9a")}}
+    }else blog(`${me.n} 使用${s}`);
+    if(sk.hl){const h=Math.round(mhp()*sk.hl*(1+pv("hl"))*(SUP.includes(me.c)?1.5:1));me.hp=Math.min(mhp(),me.hp+h);blog(`回復 ${h} HP`);pop("bMe","+"+h,"#7dff9a")}
+    if(sk.mp)me.mp=Math.min(mmp(),me.mp+sk.mp);
+    if(sk.sh){b.guard=sk.sh;blog("進入防禦狀態")}
+    if(sk.bf){b.bf=[...sk.bf];blog(`攻擊力提升 ${pc(sk.bf[0])}%（${sk.bf[1]}次行動）`)}
+    if(sk.ds){b.ds=[...sk.ds];blog(`敵方傷害降低 ${pc(sk.ds[0])}%（${sk.ds[1]}次）`)}
+    if(sk.dl){b.mb=Math.max(0,b.mb-sk.dl);blog("敵方時間條被拖慢！")}
+    if(sk.hs)b.pb=sk.hs;
+    if(had&&b.bf===had&&--had[1]<=0)b.bf=0;
+  }
+  me.mp=Math.min(mmp(),me.mp+pv("rg"));if(pv("hr"))me.hp=Math.min(mhp(),me.hp+Math.round(mhp()*pv("hr")));
+  if(b.arm)b.arm--;
+  if(b.burn){b.burn--;const d=Math.max(2,Math.round(mhp()*.05));me.hp-=d;blog(`🔥 灼燒，受到 ${d} 傷害`);pop("bMe","-"+d,"#ff9a5c")}
+  if(b.boss)b.mh=Math.min(b.mh,eff(b.mm,REC[b.path]));
+  bUpd();await sl(650);if(bt!=b)return;
+  b.busy=0;if(b.mh<=0)return bFinish("win");if(me.hp<=0)return bFinish("lose");bPanel();
+}
+function foeHit(b,f,tag){ // 怪物對玩家的一次攻擊；物理吃防禦與物減，魔法吃魔防(毅力)與魔減；回傳傷害（0=閃避）
+  let d=Math.max(1,Math.round(b.mm.atk*f*(.9+Math.random()*.2)*mult(b.m.e,RACE[me.r].e)*(1-Math.min(.6,pv(b.pi?"md":"df")))*(1-Math.min(.5,gv("r"+b.m.e)))-(b.pi?mdef():def())));
+  const g=b.guard,w=b.ds;if(g){d=Math.max(1,Math.round(d*g));b.guard=0}
+  if(w){d=Math.max(1,Math.round(d*(1-w[0])));if(--w[1]<=0)b.ds=0}
+  if(Math.random()<Math.min(.5,pv("ev")+gv("ev"))){blog(`${dn(b.mm)} ${tag}，但你閃開了！`);pop("bMe","閃避","#ccc");return 0}
+  me.hp-=d;blog(`${dn(b.mm)} ${tag}，你受到 ${d} 傷害${g?"（防禦減傷）":""}`);pop("bMe","-"+d,"#ff6b6b");return d;
+}
+async function bossAct(b){ // BOSS 行動：依共用血量分三階段，二階段起會施放招牌技
+  const mm=b.mm,e=b.m.e,r=b.mh/mm.mhp,ph=r>.6?1:r>.3?2:3,n=b.n++;
+  if(ph>(b.phase||1))blog(ph==2?`⚠ ${mm.nm} 被激怒了！開始使出招牌技！`:`⚠ ${mm.nm} 進入狂暴狀態，時間條變快了！`);
+  b.phase=ph;lunge("bMon",-1);
+  const heavy=n%4==3,sig=ph>=2&&n%3==2;
+  if(sig&&e=="水"){foeHit(b,.9,"發動「水牢」");b.pb=0;b.slow=6;blog("🌀 你被水牢困住：時間條歸零並減速！")}
+  else if(sig&&e=="火"){foeHit(b,1.2,"噴出「灼燒烈焰」");b.burn=3;blog("🔥 你被點燃了！接下來 3 次行動都會受到灼燒")}
+  else if(sig&&e=="地"){foeHit(b,1.3,"發動「震地」");b.arm=3;blog("🪨 岩脊的皮膚硬化了！你的攻擊威力降低（3 次行動）")}
+  else if(sig&&e=="風"){for(let i=0;i<3;i++){foeHit(b,.7,`颶風斬 第${i+1}擊`);bUpd();await sl(260)}}
+  else if(heavy)foeHit(b,1.9,"使出全力一擊");
+  else foeHit(b,1,b.pi?"施放魔法":"攻擊");
+}
+async function mAct(b){
+  b.busy=1;b.mb=0;
+  if(b.boss)await bossAct(b);
+  else{const heavy=PAT[b.pi][b.n++%5];lunge("bMon",-1);foeHit(b,heavy?1.8:1,heavy?"發動強攻":b.pi?"施放魔法":"攻擊")}
+  bUpd();await sl(650);if(bt!=b)return;
+  b.busy=0;if(me.hp<=0)return bFinish("lose");
+  if(b.boss){b.mh=Math.min(b.mh,eff(b.mm,REC[b.path]));if(b.mh<=0)return bFinish("win")}
+  bPanel();
+}
+function bossLoot(b){
+  const mm=b.mm,e=b.m.e,B=BD[e],part=(b.dealt||0)/mm.mhp;
+  if(part<.03&&!b.last){blog(`${mm.nm} 倒下了！但你的貢獻不足 3%，沒有獲得報酬。下次多出點力吧！`);return}
+  const lv0=me.lv;gain(mm.exp);blog(`🏆 討伐成功！獲得 APexp ${mm.exp}`);if(me.lv>lv0)blog(`⬆ 潛能點數 +${me.lv-lv0}（AP ${me.ap}/${me.lv}）`);
+  const g=Math.round(mm.exp*(1.5+part));me.g+=g;blog(`獲得 ${g} 金幣`);
+  addItem(B[0],1);blog(`獲得 ${B[0]} × 1`);
+  if(Math.random()<.75){const n=1+(Math.random()<.35?1:0);addItem(B[1],n);blog(`獲得 ${B[1]} × ${n}`)}
+  const sn=1+(Math.random()<.5?1:0);addItem(SP[e],sn);blog(`獲得 ${SP[e]} × ${sn}`);
+  for(const[mt]of b.m.mat){const n=2+(Math.random()*3|0);addItem(mt,n);blog(`獲得 ${mt} × ${n}`)}
+  if(Math.random()<.15+(b.last?.2:0)+part*.3){const s=SLOTS[Math.random()*5|0][0],it={s,e,t:4,en:[rollEn()]};me.gear.push(it);blog(`✨ 寶物！獲得 ${gn(it)}`);announce(`${me.n} 從 ${mm.nm} 身上獲得了 ${gn(it)}！`)}
+  me.bk[e]=(me.bk[e]||0)+1;me.q.k++;
+  if(b.last)announce(`${me.n} 給了 ${mm.nm} 致命一擊！`);
+}
+function bFinish(r){
+  const b=bt,mm=b.mm;clearInterval(b.iv);b.ph="end";b.res=r;b.busy=0;
+  if(r=="win"){
+    if(b.boss)bossLoot(b);
+    else{
+      const lv0=me.lv,e=b.m.e;gain(mm.exp);blog(`🏆 勝利！獲得 APexp ${mm.exp}`);if(me.lv>lv0)blog(`⬆ 潛能點數 +${me.lv-lv0}（AP ${me.ap}/${me.lv}）`);
+      if(mm.rare||Math.random()<.6+pv("dp")){const mt=b.m.mat[Math.random()*2|0],n=1+(Math.random()<.4?1:0);addItem(mt[0],n);blog(`獲得 ${mt[0]} × ${n}`)}
+      if(mm.rare||Math.random()<.3+(mm.lv>=5?.25:0)+pv("dp")){const dm=DROP[e][b.pi],n=mm.rare&&Math.random()<.5?2:1;addItem(dm,n);blog(`獲得魔物素材 ${dm}${n>1?" × "+n:""}`)}
+      if(mm.rare&&Math.random()<.5+pv("dp")){addItem(SP[e],1);blog(`✨ 獲得稀有素材 ${SP[e]}`)}
+      const gd0=Math.round(mm.exp*(.8+Math.random()*.6));me.g+=gd0;blog(`獲得 ${gd0} 金幣`);
+      me.q.k++;if(mm.rare)me.q.r++;
+      txn(b.path,()=>({hp:0,t:SV}),()=>{}); // 怪物對所有玩家死亡，15秒後重生
+    }
+  }else{
+    if(r=="lose"){me.hp=0;blog("💀 HP 歸零，你倒下了…")}
+    if(!b.boss)txn(b.path,cur=>cur&&cur.lk==uid?{hp:mm.mhp,t:SV}:undefined,()=>{}); // 解除鎖定
+  }
+  bUpd();bPanel();save();
+}
+function bEnd(){const b=bt;clearInterval(b.iv);$("uBattle").style.display="none";bt=null;grace=b.res=="win"?1:3;push(true);if(b.res=="lose")die()}
+
+/* ===== 屬性面板：用 AP 加屬性、學技能（悟性越高，消耗越少） ===== */
+const apc=b=>Math.max(1,Math.round(b*(1-Math.min(me.at.ins,20)*.03)));
+function attrH(){
+  let h=`<b>潛能點數 AP ${me.ap}/${me.lv}</b>　APexp ${me.xp}/${need()}<br>HP ${mhp()}　MP ${mmp()}　EP ${Math.floor(me.ep)}/${MEP}<br>物攻 ${patk()|0}　魔攻 ${matk()|0}　魔防 ${mdef()}<hr>`;
+  h+=ATN.map(([k,n,d])=>{const c=apc(me.at[k]/5);return `${n} <b>${me.at[k]}</b> <small class="dim">${d}</small> <button ${me.ap<c?"disabled":""} onclick="upAt('${k}')">+1（${c}AP）</button>`}).join("<br>");
+  return h+`<hr>職業技能（轉職後保留）<br>`+me.cl.map(c=>`<b>${c}</b>　主動【${CS[c][0]}】${skd(CS[c][0])}<br>被動【${CS[c][2]}】${psd(CS[c][3])}`).join("<br>")+`<hr>一般技能<br>`+Object.keys(SKC).map(k=>{const c=apc(SKC[k]);return me.sk.includes(k)?`<span class="dim">${k} ✔</span> `:`<button ${me.ap<c?"disabled":""} onclick="learn('${k}')" style="margin:2px 2px 0 0">${k}（${c}AP）</button>`}).join("");
+}
+/* ===== 裝備系統：武器／頭盔／甲冑／鞋／首飾，各部位同時只能裝備一件 ===== */
+const EL4=["水","火","地","風"],SLOTS=[["w","武器"],["h","頭盔"],["a","甲冑"],["b","鞋"],["r","首飾"]],NPCK=["shop","cls","forge","ench"];
+const TN=["","粗製","精良","傑作","傳說"],U=[0,1,2.2,3.8,6.2]; // 品階 / 數值倍率
+const NM={水:{w:"潮汐三叉戟",h:"珍珠冠",a:"海鱗甲",b:"潮行靴",r:"海之吊墜"},火:{w:"熔岩劍",h:"炎角盔",a:"熔鋼鎧",b:"炎步靴",r:"烈焰戒指"},地:{w:"大地戰錘",h:"岩石盔",a:"岩甲",b:"岩踏靴",r:"大地護符"},風:{w:"疾風長弓",h:"羽飾帽",a:"風翼衣",b:"疾風靴",r:"風之耳環"}};
+const GB={w:{pa:4,ma:4},h:{hp:12,mf:1.5},a:{df:2,hp:15},b:{ag:.03,ev:.02},r:{cr:.02,ht:.02}}; // 各部位基礎數值 ×品階倍率
+const GT={水:{mf:1.5},火:{pa:2},地:{df:1.5},風:{ev:.015}};                                      // 各系列額外加成
+const KW={w:1.5,a:1.5,h:1,b:1,r:1};                                                             // 武器、甲冑材料需求 ×1.5
+const DROP={水:["水母凝膠","魚人鱗片"],火:["火蜥之尾","炎魔之核"],地:["岩蜥鱗皮","石像核心"],風:["風妖之羽","猛禽之爪"]}; // 魔物專屬掉落（強敵區機率更高）
+const EN=[["pa",3],["ma",3],["hp",12],["df",2],["mf",2],["ag",.02],["ht",.02],["ev",.02],["cr",.02],["dr",.02]]; // 賦魔效果池
+const SN={pa:"物攻",ma:"魔攻",hp:"HP",df:"物防",mf:"魔防",ag:"時間條速度",ht:"命中",ev:"閃避",cr:"暴擊",dr:"吸血"},FLAT=["pa","ma","hp","df","mf"];
+EL4.forEach(x=>{EN.push(["e"+x,.08],["r"+x,.08]);SN["e"+x]=x+"屬傷害";SN["r"+x]=x+"屬減傷"});
+const fs=(k,v)=>`${SN[k]}+${FLAT.includes(k)?Math.round(v):+(v*100).toFixed(1)+"%"}`;
+const gst=it=>{const o={},u=U[it.t];for(const g of[GB[it.s],GT[it.e]])for(const k in g)o[k]=(o[k]||0)+g[k]*u;it.en.forEach(([k,v])=>o[k]=(o[k]||0)+v);return o};
+const gv=k=>me.eq?SLOTS.reduce((a,[s])=>a+(me.eq[s]?gst(me.eq[s])[k]||0:0),0):0; // 已裝備的某項加成總和
+const gn=it=>`${TN[it.t]}${NM[it.e][it.s]}${it.en.length?" ✦"+it.en.length:""}`;
+const gd=it=>Object.entries(gst(it)).map(([k,v])=>fs(k,v)).join("　");
+const allG=()=>[...SLOTS.filter(([s])=>me.eq[s]).map(([s])=>me.eq[s]),...me.gear];
+const has=(k,n)=>(me.bag[k]||0)>=n,use=(k,n)=>{me.bag[k]-=n;if(me.bag[k]<=0)delete me.bag[k]};
+// 鍛造配方：兩種野外採集素材 ×品階，精良起需要魔物素材
+const rcp=(e,t,s)=>{const m=MAPS.find(x=>x.e==e),k=KW[s],r={};
+  if(t>3){r[m.mat[0][0]]=Math.round(8*k);r[m.mat[1][0]]=Math.round(8*k);r[DROP[e][0]]=Math.round(4*k);r[DROP[e][1]]=Math.round(4*k);r[SP[e]]=Math.round(2*k);r[BD[e][0]]=Math.round(k);r[BD[e][1]]=Math.round(2*k);return r}r[m.mat[0][0]]=Math.round(3*t*k);r[m.mat[1][0]]=Math.round(3*t*k);if(t>1)r[DROP[e][0]]=Math.round(2*(t-1)*k);if(t>2)r[DROP[e][1]]=Math.round(2*(t-2)*k+1);return r};
+/* ===== 冒險手札：自動記錄、達成自動領獎，沒有接任務／交任務的步驟 ===== */
+const QS=[
+  {id:"k5",n:"初試身手",d:"擊敗 5 隻怪物",f:()=>me.q.k,t:5,rw:{g:100}},
+  {id:"k30",n:"熟練獵人",d:"擊敗 30 隻怪物",f:()=>me.q.k,t:30,rw:{ap:1,i:{回復藥:3}}},
+  {id:"k100",n:"百獸剋星",d:"擊敗 100 隻怪物",f:()=>me.q.k,t:100,rw:{ap:2,g:300,i:{魔力藥:5}},ti:"獵人"},
+  {id:"g15",n:"採集初學者",d:"採集 15 次",f:()=>me.q.g,t:15,rw:{i:{精力飲:2}}},
+  {id:"g60",n:"資源達人",d:"採集 60 次",f:()=>me.q.g,t:60,rw:{g:250,i:{精力飲:3}},ti:"採集達人"},
+  {id:"f1",n:"第一件作品",d:"鍛造 1 件裝備",f:()=>me.q.f,t:1,rw:{g:100}},
+  {id:"f5",n:"鍛造匠人",d:"鍛造 5 件裝備",f:()=>me.q.f,t:5,rw:{g:300,ap:1},ti:"匠人"},
+  {id:"e1",n:"魔力初體驗",d:"賦魔 1 次",f:()=>me.q.e,t:1,rw:{i:{魔力藥:2}}},
+  {id:"c1",n:"新的道路",d:"轉職 1 次",f:()=>me.cl.length-1,t:1,rw:{g:150}},
+  {id:"r3",n:"稀有獵手",d:"擊敗 3 隻稀有怪（★）",f:()=>me.q.r,t:3,rw:{ap:1,g:200},ti:"稀有獵手"},
+  {id:"l10",n:"嶄露頭角",d:"達到 Lv10",f:()=>me.lv,t:10,rw:{g:300}},
+  {id:"l20",n:"身經百戰",d:"達到 Lv20",f:()=>me.lv,t:20,rw:{g:800,ap:2},ti:"老練冒險者"},
+  {id:"b水",n:"海妖終結者",d:"討伐 潮聲海妖 瀾姬",f:()=>me.bk.水||0,t:1,rw:{g:500,ap:2},ti:"海妖終結者"},
+  {id:"b火",n:"巨像破壞者",d:"討伐 熔岩巨像 赫菲斯",f:()=>me.bk.火||0,t:1,rw:{g:600,ap:2},ti:"巨像破壞者"},
+  {id:"b地",n:"泰坦撼動者",d:"討伐 山嶽泰坦 岩脊",f:()=>me.bk.地||0,t:1,rw:{g:600,ap:2},ti:"泰坦撼動者"},
+  {id:"b風",n:"屠龍者",d:"討伐 風暴龍 嵐翼",f:()=>me.bk.風||0,t:1,rw:{g:700,ap:2},ti:"屠龍者"},
+  {id:"ba",n:"元素制霸",d:"四大 BOSS 都討伐過",f:()=>EL4.filter(e=>me.bk[e]).length,t:4,rw:{g:2000,ap:3},ti:"伊凡那英雄"}];
+const rwT=r=>[r.g&&r.g+"G",r.ap&&`AP+${r.ap}`,...Object.entries(r.i||{}).map(([k,v])=>`${k}×${v}`)].filter(Boolean).join("、");
+function chkQ(){
+  for(const q of QS){
+    if(me.qd[q.id]||q.f()<q.t)continue;me.qd[q.id]=1;const r=q.rw||{};
+    if(r.g)me.g+=r.g;if(r.ap)me.ap+=r.ap;for(const k in r.i||{})me.bag[k]=(me.bag[k]||0)+r.i[k];
+    if(q.ti&&!me.tl.includes(q.ti)){me.tl.push(q.ti);if(!me.ti)me.ti=q.ti}
+    say(`📖 手札達成：${q.n}　獎勵 ${rwT(r)}${q.ti?`　稱號「${q.ti}」`:""}`);addChat({n:"手札",s:`達成「${q.n}」，獲得 ${rwT(r)}${q.ti?`，稱號「${q.ti}」`:""}`,sys:1});
+  }
+}
+function hint(){
+  if(me.lv<5)return "先到水之海岸的弱敵區（左半邊）打怪，升到 Lv5 就能找轉職導師轉職。";
+  if(!me.gear.length&&!Object.keys(me.eq).length)return "蒐集素材、回城找鍛造師打造第一件裝備，再找賦魔師加上能力。";
+  if(!EL4.some(e=>me.bk[e]))return "各屬性地圖的右上角有 BOSS（建議 Lv15 以上、精良裝備，或 2～3 人一起）。血量全服共用，路過的玩家也能一起打！";
+  if(EL4.every(e=>me.bk[e]))return "四大 BOSS 都擊敗了！用王核與精魄鍛造傳說裝備，再賦魔挑戰極限。";
+  return "稀有怪（★）會掉精魄；精魄＋BOSS 素材可以鍛造傳說裝備。其他屬性的 BOSS 還在等你。";
+}
+function qsH(){
+  const row=q=>{const done=me.qd[q.id],v=Math.min(q.t,q.f());return `<div class="qr" style="${done?"opacity:.55":""}"><b>${done?"✔ ":""}${q.n}</b> <small class="dim">${q.d}　${done?"已完成":v+"/"+q.t}${done?"":`　獎勵 ${rwT(q.rw)}${q.ti?`・稱號「${q.ti}」`:""}`}</small></div>`};
+  const tl=me.tl.length?me.tl.map(t=>`<button ${me.ti==t?"disabled":""} onclick="setTi('${t}')" style="margin:2px 3px 0 0">${t}</button>`).join("")+(me.ti?`<button onclick="setTi('')" style="margin:2px 0 0">不戴</button>`:""):`<span class="dim">（還沒有稱號）</span>`;
+  return `<b>冒險手札</b><br><small class="dim">${hint()}</small><hr><b>稱號</b>（顯示在名字上方）<br>${tl}<hr>`+QS.filter(q=>!me.qd[q.id]).map(row).join("")+(QS.some(q=>me.qd[q.id])?`<hr><small class="dim">已完成</small>`+QS.filter(q=>me.qd[q.id]).map(row).join(""):"");
+}
+function setTi(t){me.ti=t;save();push(true);showPanel()}
+/* ===== NPC（伊凡那城中央）：走近點擊即可開啟 ===== */
+const NPC=[{n:"道具商人",k:"shop",r:"人類",l:"商人",x:W/2-4,y:H/2-2},{n:"轉職導師",k:"cls",r:"風行者",l:"導師",x:W/2+4,y:H/2-2},{n:"鍛造師",k:"forge",r:"矮人",l:"鐵匠",x:W/2-4,y:H/2+2},{n:"賦魔師",k:"ench",r:"人魚",l:"賦魔師",x:W/2+4,y:H/2+2}];
+const npcAt=k=>{const n=NPC.find(q=>q.k==k);return !!n&&me.m==0&&Math.hypot(n.x*TS+16-me.x,n.y*TS+16-me.y)<120};
+function bagP(){
+  const nn=`<span class="dim">（空）</span>`;
+  return `<b>${me.n}</b>　Lv${me.lv} ${me.r}・${me.c}　${me.g}G<br>HP ${mhp()}　物攻 ${patk()|0}　魔攻 ${matk()|0}　物防 ${def()}　魔防 ${mdef()}<hr><b>裝備中</b><br>`
+   +SLOTS.map(([s,n])=>{const it=me.eq[s];return `${n}：${it?`${gn(it)} <button onclick="unequip('${s}')">卸下</button><br><small class="dim">${gd(it)}</small>`:nn}`}).join("<br>")
+   +`<hr><b>裝備庫</b><br>`+(me.gear.map((it,i)=>`${gn(it)} <button onclick="equip(${i})">裝備</button><br><small class="dim">${gd(it)}</small>`).join("<br>")||nn)
+   +`<hr><b>道具與素材</b><br>`+(Object.entries(me.bag).map(([k,v])=>`${k} × ${v}${ITEM[k]?` <button onclick="useIt('${k}')">使用</button>`:""}`).join("<br>")||nn);
+}
+function equip(i){const it=me.gear.splice(i,1)[0],old=me.eq[it.s];if(old)me.gear.push(old);me.eq[it.s]=it;me.hp=Math.min(me.hp,mhp());save();showPanel()}
+function unequip(s){me.gear.push(me.eq[s]);delete me.eq[s];me.hp=Math.min(me.hp,mhp());save();showPanel()}
+function useIt(k){const[t,v]=ITEM[k];if(t=="HP")me.hp=Math.min(mhp(),me.hp+v);else if(t=="MP")me.mp=Math.min(mmp(),me.mp+v);else me.ep=Math.min(MEP,me.ep+v);use(k,1);save();showPanel()}
+// 道具商人
+const SHOP=[["回復藥",30],["魔力藥",40],["精力飲",40]],sp=k=>Object.values(BD).some(a=>a.includes(k))?120:Object.values(SP).includes(k)?40:Object.values(DROP).some(a=>a.includes(k))?10:3,gp=it=>15*it.t*it.t+it.en.length*20;
+function shopH(){
+  const nn=t=>`<span class="dim">（${t}）</span>`;
+  return `<b>道具商人</b>　${me.g}G<hr>購買<br>`+SHOP.map(([k,p])=>`<button ${me.g<p?"disabled":""} onclick="buy('${k}',${p})" style="margin:2px 0">${k}（${ITEM[k][0]}+${ITEM[k][1]}）${p}G</button>`).join("<br>")
+   +`<hr>賣出素材（一般 3G／魔物素材 10G）<br>`+(Object.entries(me.bag).map(([k,v])=>`${k}×${v} <button onclick="sell('${k}')">賣1（${sp(k)}G）</button>`).join("<br>")||nn("沒有素材"))
+   +`<hr>賣出裝備<br>`+(me.gear.map((it,i)=>`${gn(it)} <button onclick="sellG(${i})">賣出（${gp(it)}G）</button>`).join("<br>")||nn("沒有多餘裝備"));
+}
+function buy(k,p){if(!npcAt("shop")||me.g<p)return;me.g-=p;addItem(k,1)}
+function sell(k){if(!npcAt("shop")||!has(k,1))return;me.g+=sp(k);use(k,1);save();showPanel()}
+function sellG(i){if(!npcAt("shop")||!me.gear[i])return;me.g+=gp(me.gear[i]);me.gear.splice(i,1);save();showPanel()}
+// 鍛造師
+let fg={s:"w",e:"水",t:1};
+function forgeH(){
+  const rc=rcp(fg.e,fg.t,fg.s),lk=fg.t>3&&!me.bk[fg.e],ok=!lk&&me.ep>=5&&Object.entries(rc).every(([k,v])=>has(k,v)),it={s:fg.s,e:fg.e,t:fg.t,en:[]};
+  const sel=(a,key)=>a.map(([v,n])=>`<button ${fg[key]==v?"disabled":""} onclick="fg.${key}=${typeof v=="number"?v:`'${v}'`};showPanel()" style="margin:2px 2px 0 0">${n}</button>`).join("");
+  return `<b>鍛造師</b>　EP ${Math.floor(me.ep)}<br><small class="dim">每次鍛造 -10 EP，EP&lt;5 無法鍛造</small><hr>部位<br>${sel(SLOTS,"s")}<br>系列<br>${sel(EL4.map(x=>[x,x]),"e")}<br>品階<br>${sel([[1,"粗製"],[2,"精良"],[3,"傑作"],[4,"傳說"]],"t")}${lk?`<br><small style="color:#ffb0a0">需先討伐 ${EL4.includes(fg.e)?BOSS[fg.e].n:""} 才能鍛造傳說裝備</small>`:""}<hr><b>${gn(it)}</b><br><small class="dim">${gd(it)}</small><br>材料：`
+   +Object.entries(rc).map(([k,v])=>`<span style="color:${has(k,v)?"#9fffb0":"#ff8a8a"}">${k} ${me.bag[k]||0}/${v}</span>`).join("　")+`<br><button ${ok?"":"disabled"} onclick="forge()" style="margin-top:6px">鍛造</button>`;
+}
+function forge(){
+  if(!npcAt("forge"))return;const rc=rcp(fg.e,fg.t,fg.s);
+  if(fg.t>3&&!me.bk[fg.e])return say("需先討伐該屬性的 BOSS");
+  if(me.ep<5)return say("精力不足（EP<5）無法鍛造");
+  if(!Object.entries(rc).every(([k,v])=>has(k,v)))return say("材料不足");
+  for(const k in rc)use(k,rc[k]);me.ep-=10;
+  const it={s:fg.s,e:fg.e,t:fg.t,en:[]};me.gear.push(it);me.q.f++;save();say(`鍛造完成：${gn(it)}`);showPanel();
+}
+// 賦魔師：每件裝備可賦魔「品階」條（粗製1／精良2／傑作3），隨機效果與強度；滿了可重鑄
+const ecost=it=>({g:60*it.t,d:DROP[it.e][0],n:2});
+function enchH(){
+  const rows=allG().map((it,i)=>{const c=ecost(it),ok=me.g>=c.g&&has(c.d,c.n),btn=(j,t)=>`<button ${ok?"":"disabled"} onclick="ench(${i},${j})">${t}</button>`;
+    return `<b>${gn(it)}</b>${me.eq[it.s]===it?" <small>（裝備中）</small>":""}<br>`+it.en.map(([k,v],j)=>`<small>${fs(k,v)}</small> ${btn(j,"重鑄")}`).join("<br>")
+     +(it.en.length<it.t?`<br>${btn(-1,"賦魔")} <small>（${it.en.length}/${it.t}）</small>`:"")+`<br><small class="dim">每次 ${c.g}G＋${c.d}×${c.n}</small>`}).join("<hr>");
+  return `<b>賦魔師</b>　${me.g}G<br><small class="dim">隨機賦予能力，有空位時新增，滿了可重鑄一條。</small><hr>${rows||`<span class="dim">沒有裝備</span>`}`;
+}
+function ench(i,j){
+  const it=allG()[i];if(!it||!npcAt("ench")||(j<0&&it.en.length>=it.t))return;const c=ecost(it);
+  if(me.g<c.g||!has(c.d,c.n))return say("金幣或素材不足");
+  const e=rollEn();
+  me.g-=c.g;use(c.d,c.n);if(j<0)it.en.push(e);else it.en[j]=e;
+  me.q.e++;me.hp=Math.min(me.hp,mhp());save();say(`賦魔：${fs(...e)}`);showPanel();
+}
+function upAt(k){const c=apc(me.at[k]/5);if(me.ap<c)return;me.ap-=c;me.at[k]++;me.hp=Math.min(me.hp,mhp());save();showPanel()}
+function learn(k){const c=apc(SKC[k]);if(me.ap<c||me.sk.includes(k))return;me.ap-=c;me.sk.push(k);save();showPanel()}
+function gather(i){
+  if(me.ep<5){say("精力不足（EP<5）無法採集");tgt=null;return}
+  const m=MAPS[me.m],r=m.res[i],mt=m.mat[r.mi];
+  txn(`res/${me.m}/${i}`,cur=>cur&&now()-cur.t<=30000?undefined:{t:SV},()=>{me.ep-=3;const n=1+(Math.random()<.4?1:0);me.q.g++;addItem(mt[0],n);flt(r.x,r.y-14,`+${n} ${mt[0]}`,"#9fffb0");tgt=null});
+}
+let askOn=-1;
+function askBoss(i){
+  const mm=MAPS[me.m].mons[i],r=REC[`mon/${me.m}/${i}`],h=eff(mm,r),n=Object.values(OTH).filter(o=>o.m==me.m&&o.f==2&&alive(o)).length;askOn=i;tgt=dest=null;
+  $("uAsk").innerHTML=`<b style="color:#ff9a7a">⚠ BOSS【${mm.nm}】</b><br>Lv${mm.lv}・${MAPS[me.m].e}屬性・目前 HP ${Math.ceil(h/mm.mhp*100)}%${n?`・${n} 人正在討伐`:""}<br><small class="dim">血量全服共用，可以和其他玩家一起打。建議 Lv${mm.lv+3} 以上、穿好精良以上的裝備並帶足回復藥，或找朋友一起打。</small><br><button onclick="goBoss()">挑戰</button><button onclick="noBoss(true)">先不要</button>`;
+  $("uAsk").style.display="block";
+}
+function goBoss(){const i=askOn;noBoss(false);engage(i)}
+function noBoss(g){askOn=-1;$("uAsk").style.display="none";if(g)grace=8}
+function die(){say("你倒下了…回到伊凡那城");me.hp=mhp();warp(0,W/2*TS+16,H/2*TS+16)}
+function warp(k,x,y){noBoss(false);if(!k)me.mp=mmp();me.m=k;me.x=x;me.y=y;tgt=dest=null;listen();push(true);save();say(MAPS[k].n)}
+const toMap=k=>warp(k,W/2*TS+16,(H-5)*TS+16);
+const toTown=k=>{const p=TP[k];warp(0,(p[0]+Math.sign(W/2-p[0])*3)*TS+16,(p[1]+Math.sign(H/2-p[1])*3)*TS+16)};
+
+/* ===== 移動 ===== */
+const K={};
+const bl=(x,y)=>MAPS[me.m].g[(y/TS|0)*W+(x/TS|0)];
+function mv(dx,dy){const R=9;for(const[ax,ay]of[[dx,0],[0,dy]]){const nx=me.x+ax,ny=me.y+ay;if(![[-R,-R],[R,-R],[-R,R],[R,R]].some(([a,b])=>bl(nx+a,ny+b))){me.x=nx;me.y=ny}}}
+function step(x,y,dt){const dx=x-me.x,dy=y-me.y,d=Math.hypot(dx,dy)||1,s=Math.min(d,spd()*dt);mv(dx/d*s,dy/d*s)}
+
+function update(dt){
+  cd-=dt;grace-=dt;const m=MAPS[me.m],T=now(),ox=me.x,oy=me.y;
+  if(pk&&NPCK.includes(pk)&&!npcAt(pk)){pk=null;showPanel()} // 離開 NPC 範圍自動關閉面板
+  const dx=((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0),dy=((K.s||K.arrowdown)?1:0)-((K.w||K.arrowup)?1:0);
+  if(dx||dy){tgt=dest=null;const l=Math.hypot(dx,dy),s=spd()*dt;mv(dx/l*s,dy/l*s)}
+  else if(tgt){
+    let px,py,reach;
+    if(tgt.k=="m"){const mm=m.mons[tgt.i],r=REC[`mon/${me.m}/${tgt.i}`];if(eff(mm,r)<=0||locked(r))tgt=null;else{[px,py]=mp(mm,T);reach=0}}
+    else if(tgt.k=="n"){px=tgt.n.x*TS+16;py=tgt.n.y*TS+16;reach=60}
+    else{if(!rAvail(tgt.i))tgt=null;else{const r=m.res[tgt.i];px=r.x;py=r.y;reach=40}}
+    if(tgt){
+      if(Math.hypot(px-me.x,py-me.y)>reach*.9)step(px,py,dt);
+      else if(tgt.k=="n"){const k=tgt.n.k;tgt=null;pk=null;showPanel(k)}
+      else if(cd<=0&&tgt.k=="r"){cd=.8;gather(tgt.i)}
+    }
+  }else if(dest){if(Math.hypot(dest.x-me.x,dest.y-me.y)<5)dest=null;else step(dest.x,dest.y,dt)}
+  // 傳送門
+  (me.m?[BP]:TP.slice(1)).forEach((p,i)=>{if(Math.hypot(p[0]*TS+16-me.x,p[1]*TS+16-me.y)<26){if(me.m)toTown(me.m);else toMap(i+1)}});
+  // 碰到怪物 → 切換到回合制戰鬥畫面（BOSS：靠近會先詢問）
+  if(askOn>=0){const bm=m.mons[askOn],[p,q]=mp(bm,T);if(!me.m||bt||Math.hypot(p-me.x,q-me.y)>150)noBoss(false)}
+  if(me.m&&!bt&&grace<=0)for(let i=0;i<m.mons.length;i++){
+    const mm=m.mons[i],r=REC[`mon/${me.m}/${i}`];
+    if(eff(mm,r)<=0||locked(r))continue;
+    const[p,q]=mp(mm,T),d=Math.hypot(p-me.x,q-me.y);
+    if(mm.boss){if(d<100&&askOn<0)askBoss(i);continue}
+    if(d<30){engage(i);break}
+  }
+  me.hp=Math.min(mhp(),me.hp+dt*(me.m?(SUP.includes(me.c)?2:.6):6));
+  me.mp=Math.min(mmp(),me.mp+dt*.5);me.ep=Math.min(MEP,me.ep+dt*(me.m?.3:1.5));
+  {const ex=me.x-ox,ey=me.y-oy,m1=Math.abs(ex)+Math.abs(ey);if(m1>.05&&m1<30){myDir=Math.abs(ex)>Math.abs(ey)?(ex<0?2:3):(ey<0?1:0);myMv=performance.now()}}
+  push();
+  const t=performance.now();if(t-lastSave>5000){lastSave=t;save(1)}
+}
+
+/* ===== 繪圖 ===== */
+const cvs=document.querySelector("canvas"),c=cvs.getContext("2d");
+let camX=0,camY=0;
+const rs=()=>{cvs.width=innerWidth;cvs.height=innerHeight};addEventListener("resize",rs);rs();
+function txt(s,x,y,col,sz=12){c.font=`${sz}px sans-serif`;c.textAlign="center";c.lineWidth=3;c.strokeStyle="rgba(0,0,0,.7)";c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
+function bar(x,y,w,f,col){c.fillStyle="rgba(0,0,0,.65)";c.fillRect(x,y,w,4);c.fillStyle=col;c.fillRect(x,y,w*Math.max(0,Math.min(1,f)),4)}
+let myDir=0,myMv=0;
+function bubble(x,y,s){c.font="12px sans-serif";const w=Math.min(190,c.measureText(s).width+16);c.fillStyle="rgba(255,255,255,.93)";c.beginPath();if(c.roundRect)c.roundRect(x-w/2,y-18,w,22,8);else c.rect(x-w/2,y-18,w,22);c.fill();c.fillStyle="#222";c.textAlign="center";c.fillText(s,x,y-3)}
+function drawBoss(px,py,e,ts,cx,nr){return(function(c){
+  const col=EL[e],R=36+Math.sin(ts/500)*2;
+  if(!nr){c.save();c.translate(px,py+20);c.scale(1,.42);c.globalAlpha=.6;c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.arc(0,0,100,0,7);c.stroke();c.lineWidth=2;c.beginPath();c.arc(0,0,76,0,7);c.stroke();
+  for(let i=0;i<8;i++){const a=i*Math.PI/4+ts/3000;c.beginPath();c.moveTo(Math.cos(a)*76,Math.sin(a)*76);c.lineTo(Math.cos(a)*100,Math.sin(a)*100);c.stroke()}
+  c.restore()}
+  const g=c.createRadialGradient(px,py,4,px,py,R*2.2);g.addColorStop(0,col+"99");g.addColorStop(1,col+"00");c.fillStyle=g;c.beginPath();c.arc(px,py,R*2.2,0,7);c.fill();
+  c.fillStyle="rgba(0,0,0,.35)";c.beginPath();c.ellipse(px,py+R*.95,R*.9,R*.28,0,0,7);c.fill();
+  c.lineCap="round";
+  if(e=="水")for(let i=-2;i<=2;i++){c.strokeStyle=col;c.lineWidth=8;c.beginPath();c.moveTo(px+i*12,py+R*.5);c.quadraticCurveTo(px+i*14+Math.sin(ts/300+i)*10,py+R*1.25,px+i*16+Math.sin(ts/260+i)*9,py+R*1.7);c.stroke()}
+  else if(e=="火"){c.fillStyle="#ffb347";for(let i=-3;i<=3;i++){const h=R*(.5+.35*Math.abs(Math.sin(ts/180+i*1.7)));c.beginPath();c.moveTo(px+i*10-6,py-R*.7);c.lineTo(px+i*10,py-R*.7-h);c.lineTo(px+i*10+6,py-R*.7);c.fill()}}
+  else if(e=="地"){c.fillStyle="#8a7040";c.strokeStyle="#000";c.lineWidth=3;[-1,1].forEach(s=>{c.beginPath();c.rect(px+s*R*.85-12,py-R*.5,24,30);c.fill();c.stroke()})}
+  else{c.fillStyle="rgba(190,255,220,.85)";c.strokeStyle="#000";c.lineWidth=3;[-1,1].forEach(s=>{c.save();c.translate(px+s*R*.8,py-4);c.rotate(s*(.5+Math.sin(ts/260)*.15));c.beginPath();c.ellipse(0,-R*.5,12,R*.9,0,0,7);c.fill();c.stroke();c.restore()})}
+  c.fillStyle=col;c.strokeStyle="#000";c.lineWidth=4;c.beginPath();c.arc(px,py,R,0,7);c.fill();c.stroke();
+  c.fillStyle="#ffd76a";c.lineWidth=2;c.beginPath();c.moveTo(px-R*.55,py-R*.75);c.lineTo(px-R*.4,py-R*1.25);c.lineTo(px-R*.15,py-R*.85);c.lineTo(px,py-R*1.35);c.lineTo(px+R*.15,py-R*.85);c.lineTo(px+R*.4,py-R*1.25);c.lineTo(px+R*.55,py-R*.75);c.closePath();c.fill();c.stroke();
+  c.fillStyle="#fff";[-1,1].forEach(s=>{c.beginPath();c.ellipse(px+s*R*.38,py-R*.1,7,9,0,0,7);c.fill()});c.fillStyle="#d00";[-1,1].forEach(s=>{c.beginPath();c.arc(px+s*R*.38,py-R*.06,3.5,0,7);c.fill()});
+  c.lineCap="butt";return R;
+  })(cx||c)}
+function ply(x,y,n,r,cl,lv,self,dir,mv,ts,k,ti,f){
+  const fy=y+12;c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.ellipse(x,fy-1,13,4.5,0,0,7);c.fill();
+  if(self){c.strokeStyle="rgba(255,215,106,.7)";c.lineWidth=2;c.beginPath();c.ellipse(x,fy-1,16,6,0,0,7);c.stroke()}
+  drawSpr(c,r,cl,dir,mv?((ts/120|0)%4):((ts/450|0)%2?5:4),x,fy,SSC);
+  txt(`Lv${lv} ${n}${f?" ⚔":""}`,x,y-50,self?"#ffe9a0":"#fff");txt(cl||"",x,y-62,"#9fb0d8",11);
+  let top=y-62;if(ti){txt(`「${ti}」`,x,y-74,"#ffd76a",11);top=y-74}
+  const bb=BUB[k];if(bb&&ts-bb.t<5000)bubble(x,top-14,bb.s);
+}
+function draw(ts){
+  const m=MAPS[me.m],w=cvs.width,h=cvs.height,T=now();
+  camX=W*TS<=w?(W*TS-w)/2:Math.min(Math.max(me.x-w/2,0),W*TS-w);
+  camY=H*TS<=h?(H*TS-h)/2:Math.min(Math.max(me.y-h/2,0),H*TS-h);
+  c.fillStyle="#0b1020";c.fillRect(0,0,w,h);
+  const x0=Math.max(0,camX/TS|0),x1=Math.min(W-1,(camX+w)/TS|0),y0=Math.max(0,camY/TS|0),y1=Math.min(H-1,(camY+h)/TS|0);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const t=m.g[y*W+x],px=x*TS-camX,py=y*TS-camY;
+    c.fillStyle=t==1?"#0f1626":(x+y)&1?m.c:m.c2;c.fillRect(px,py,TS,TS);
+    if(t==2){c.fillStyle=m.dc;c.beginPath();c.arc(px+16,py+16,13,0,7);c.fill()}
+  }
+  if(me.m){ // 左半弱敵區、右半強敵區
+    c.fillStyle="rgba(150,0,0,.14)";c.fillRect(W/2*TS-camX,-camY,W/2*TS,H*TS);
+    txt("◀ 弱敵區",W/2*TS-70-camX,50-camY,"#d8ffd8",14);txt("強敵區 ▶",W/2*TS+70-camX,50-camY,"#ffb0b0",14);
+  }
+  (me.m?[BP]:TP.slice(1)).forEach((p,i)=>{
+    const px=p[0]*TS+16-camX,py=p[1]*TS+16-camY;
+    c.fillStyle="rgba(181,140,255,.35)";c.beginPath();c.arc(px,py,22+Math.sin(ts/300)*3,0,7);c.fill();
+    c.strokeStyle="#c9a8ff";c.lineWidth=2;c.stroke();txt(me.m?"伊凡那城":MAPS[i+1].n,px,py-30,"#e6d6ff",13);
+  });
+  if(!me.m)NPC.forEach(n=>{const px=n.x*TS+16-camX,py=n.y*TS+16-camY;c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.ellipse(px,py+11,13,4.5,0,0,7);c.fill();drawSpr(c,n.r,n.l,0,(ts/600|0)%2?5:4,px,py+12,SSC);txt(n.n,px,py-48,"#ffe9a0",13)});
+  m.res.forEach((r,i)=>{
+    const mt=m.mat[r.mi],px=r.x-camX,py=r.y-camY;
+    if(rAvail(i)){c.fillStyle=mt[1];c.beginPath();c.moveTo(px,py-11);c.lineTo(px+9,py);c.lineTo(px,py+11);c.lineTo(px-9,py);c.fill();txt(mt[0],px,py+26,"#fff",11)}
+    else{c.fillStyle="#555";c.fillRect(px-3,py-3,6,6)}
+  });
+  m.mons.forEach((mm,i)=>{
+    const r=REC[`mon/${me.m}/${i}`],hp=eff(mm,r);if(mm.boss&&hp<=0){const[p,q]=mp(mm,T);c.fillStyle="rgba(0,0,0,.25)";c.beginPath();c.ellipse(p-camX,q-camY+20,70,28,0,0,7);c.fill();return}if(hp<=0)return;
+    const[p,q]=mp(mm,T),px=p-camX,py=q-camY;
+    if(mm.boss){const R=drawBoss(px,py,m.e,ts);txt(`⚠ BOSS　Lv${mm.lv} ${mm.nm}`,px,py-R*1.35-22,"#ffb0a0",14);c.fillStyle="rgba(0,0,0,.7)";c.fillRect(px-45,py-R*1.35-14,90,8);c.fillStyle="#e5484d";c.fillRect(px-45,py-R*1.35-14,90*hp/mm.mhp,8);return}
+    const rr=12+mm.lv*.5+(mm.rare?4:0);
+    if(mm.rare){c.fillStyle="rgba(255,215,106,"+(.25+.15*Math.sin(ts/250))+")";c.beginPath();c.arc(px,py,rr+8,0,7);c.fill()}
+    c.fillStyle=EL[m.e];c.beginPath();c.arc(px,py,rr,0,7);c.fill();
+    c.strokeStyle=tgt&&tgt.k=="m"&&tgt.i==i?"#fff":mm.rare?"#ffd76a":"#000";c.lineWidth=mm.rare?3:2;c.stroke();
+    c.fillStyle="#000";c.fillRect(px-5,py-4,3,3);c.fillRect(px+2,py-4,3,3);
+    txt(`Lv${mm.lv} ${dn(mm)}${locked(r)?" ⚔戰鬥中":""}`,px,py-rr-10,mm.rare?"#ffe9a0":"#fff");
+    if(hp<mm.mhp)bar(px-14,py+rr+6,28,hp/mm.mhp,"#e5484d");
+  });
+  const PL=[];for(const k in OTH){const o=OTH[k];if(o.m!=me.m||!alive(o))continue;const ex=o.x-o.rx,ey=o.y-o.ry;if(Math.abs(ex)+Math.abs(ey)>.8){o.d=Math.abs(ex)>Math.abs(ey)?(ex<0?2:3):(ey<0?1:0);o.mt=ts}o.rx+=ex*.25;o.ry+=ey*.25;PL.push([o.ry,()=>ply(o.rx-camX,o.ry-camY,o.n,o.r,o.c,o.l,0,o.d||0,ts-(o.mt||-1e9)<250,ts,k,o.ti,o.f)])}
+  PL.push([me.y,()=>{ply(me.x-camX,me.y-camY,me.n,me.r,me.c,me.lv,1,myDir,ts-myMv<200,ts,uid,me.ti,0);bar(me.x-camX-14,me.y-camY+20,28,me.hp/mhp(),"#5fd36b")}]);PL.sort((p,q)=>p[0]-q[0]).forEach(q=>q[1]());
+  fx=fx.filter(f=>ts-f.t<150);fx.forEach(f=>{c.strokeStyle=f.c;c.lineWidth=3;c.beginPath();c.moveTo(f.a-camX,f.b-camY);c.lineTo(f.x-camX,f.y-camY);c.stroke()});
+  fl=fl.filter(f=>ts-f.t<900);fl.forEach(f=>{const a=(ts-f.t)/900;c.globalAlpha=1-a;txt(f.s,f.x-camX,f.y-camY-a*30,f.c,16);c.globalAlpha=1});
+}
+function hud(){
+  $("uTitle").textContent=`${me.n}　AP ${me.ap}/${me.lv}　${me.r}・${me.c}`;
+  $("uHp").style.width=Math.max(0,me.hp/mhp()*100)+"%";$("uXp").style.width=me.xp/need()*100+"%";
+  $("uMap").textContent=`${MAPS[me.m].n}　MP ${Math.floor(me.mp)}/${mmp()}　EP ${Math.floor(me.ep)}　${me.g}G　${db&&online?"線上 "+(Object.values(OTH).filter(alive).length+1)+" 人":"單機"}　${syncTxt()}`;
+  let bl="";if(me.m){const ms=MAPS[me.m].mons,i=ms.length-1,mm=ms[i],r=REC[`mon/${me.m}/${i}`],h=eff(mm,r);
+    if(h<=0)bl=`☠ BOSS ${mm.nm} 已被擊敗，${Math.max(0,Math.ceil((BRESP-(now()-(r?r.t:0)))/1000/60))} 分鐘後重生`;
+    else{const n=Object.values(OTH).filter(o=>o.m==me.m&&o.f==2&&alive(o)).length;bl=`⚔ BOSS ${mm.nm} HP ${Math.ceil(h/mm.mhp*100)}%${n?`（${n} 人討伐中）`:""}`}}
+  $("uBoss").textContent=bl;
+}
+
+/* ===== 介面：背包 / 鍛造 / 轉職 ===== */
+let pk=null;
+const bagH=()=>Object.entries(me.bag).map(([k,v])=>`${k} × ${v}`).join("<br>")||"（空）";
+function showPanel(k){
+  if(k!==undefined)pk=pk==k?null:k;
+  const p=$("uPanel");if(!pk){p.style.display="none";return}
+  p.style.display="block";let h="";
+  if(pk=="bag")h=bagP();
+  else if(pk=="at")h=attrH();
+  else if(pk=="qs")h=qsH();
+  else if(pk=="shop")h=shopH();
+  else if(pk=="forge")h=forgeH();
+  else if(pk=="ench")h=enchH();
+  else h=clsH();
+  p.innerHTML=h;
+}
+function chg(k){
+  if(!npcAt("cls"))return say("請到轉職導師身邊轉職");
+  if(!reqOk(k))return say("尚未達成轉職條件");
+  me.c=k;const nw=!me.cl.includes(k);if(nw)me.cl.push(k);me.hp=Math.min(me.hp,mhp());save();showPanel();push(true);say(nw?`轉職 ${k}！習得【${CS[k][0]}】與被動【${CS[k][2]}】`:`已轉職為 ${k}`);
+}
+
+/* ===== 輸入 ===== */
+cvs.addEventListener("pointerdown",e=>{
+  if(!me||bt)return;const wx=e.clientX+camX,wy=e.clientY+camY,m=MAPS[me.m],T=now();
+  for(let i=0;i<m.mons.length;i++){const mm=m.mons[i];if(eff(mm,REC[`mon/${me.m}/${i}`])<=0)continue;const[p,q]=mp(mm,T);if(Math.hypot(p-wx,q-wy)<(mm.boss?50:26)){tgt={k:"m",i};dest=null;return}}
+  for(let i=0;i<m.res.length;i++){const r=m.res[i];if(rAvail(i)&&Math.hypot(r.x-wx,r.y-wy)<26){tgt={k:"r",i};dest=null;return}}
+  if(!me.m)for(const n of NPC)if(Math.hypot(n.x*TS+16-wx,n.y*TS+6-wy)<32){tgt={k:"n",n};dest=null;return}
+  tgt=null;dest={x:wx,y:wy};
+});
+const ci=$("uCi");
+addEventListener("keydown",e=>{
+  if(e.key=="Enter"){if(document.activeElement==ci){sendChat(ci.value);ci.value="";ci.blur()}else if(me)ci.focus();return}
+  if(document.activeElement==ci||document.activeElement==$("uName"))return;
+  K[e.key.toLowerCase()]=1;
+});
+addEventListener("keyup",e=>K[e.key.toLowerCase()]=0);
+
+/* ===== 開始畫面：登入 / 建立角色 ===== */
+let selR="人類",tab=MODE=="local"?"new":"login";
+Object.entries(RACE).forEach(([k,v])=>{
+  const b=document.createElement("button");b.innerHTML=`<b>${k}</b><br><small>${v.d}</small>`;
+  b.onclick=()=>{selR=k;[...$("uRaces").children].forEach(x=>x.style.borderColor=x==b?"#ffd76a":"")};
+  if(k==selR)b.style.borderColor="#ffd76a";$("uRaces").append(b);
+});
+$("uCls").innerHTML=Object.keys(CLS).filter(k=>!ADV[k]).map(k=>`<option>${k}</option>`).join("");
+const prevT=setInterval(()=>{const e=$("uPrev"),x=e.getContext("2d"),f=(Date.now()/130|0)%4;x.clearRect(0,0,e.width,e.height);x.imageSmoothingEnabled=false;[0,2,1,3].forEach((d,i)=>x.drawImage(spr(selR,$("uCls").value||"拳法家",d,f),i*66,0,66,90))},130);
+const newChar=n=>({n,r:selR,c:$("uCls").value,lv:3,ap:3,xp:0,at:baseAt(selR),sk:["防禦"],ep:MEP,bag:{},wl:0,al:0,m:0,x:W/2*TS+16,y:H/2*TS+16,hp:0});
+const err=s=>$("uErr").textContent=s||"";
+const EM={"auth/email-already-in-use":"這個角色名稱已被使用","auth/invalid-credential":"名稱或密碼錯誤","auth/wrong-password":"名稱或密碼錯誤","auth/user-not-found":"名稱或密碼錯誤","auth/invalid-login-credentials":"名稱或密碼錯誤","auth/weak-password":"密碼至少 6 個字元","auth/network-request-failed":"網路連線失敗，請稍後再試","auth/too-many-requests":"嘗試次數過多，請稍後再試","auth/operation-not-allowed":"Firebase 尚未啟用「電子郵件/密碼」登入（請看 README）","auth/configuration-not-found":"Firebase 尚未啟用 Authentication（請看 README）","auth/invalid-api-key":"apiKey 設定錯誤（請看 README）","auth/popup-blocked":"瀏覽器擋住了登入視窗，請允許此網站的彈出視窗後再試","auth/popup-closed-by-user":"已取消 Google 登入","auth/cancelled-popup-request":"已取消 Google 登入","auth/unauthorized-domain":"這個網址還沒加入 Firebase 的「已授權網域」（請看 README）"};
+const errMsg=e=>(e&&(e.msg||EM[e.code]||(/permission/i.test(e.code+e.message)?"資料庫規則拒絕存取（請看 README 的規則設定）":e.message)))||"發生錯誤，請稍後再試";
+let gNew=0; // 已用 Google 登入、但還沒有角色
+function setTab(t){tab=t;$("tLogin").classList.toggle("on",t=="login");$("tNew").classList.toggle("on",t=="new");$("uCreate").style.display=t=="new"?"block":"none";$("uGo").textContent=MODE=="local"?"開始冒險":t=="login"&&!gNew?"登入":"建立角色並開始";err("")}
+function applyMode(){
+  const loc=MODE=="local";$("uPw").style.display=loc?"none":"";$("uTabs").style.display=loc?"none":"flex";$("uLocal").style.display=loc?"none":"";
+  $("uGoogle").style.display=MODE=="auth"&&!gNew?"":"none";
+  $("uWarn").textContent=MODE=="simple"?"目前是「簡易帳號」模式：密碼雜湊後存在資料庫，請不要使用你平常用的密碼。":"";
+  setTab(loc?"new":tab);netTxt();
+}
+$("tLogin").onclick=()=>setTab("login");$("tNew").onclick=()=>setTab("new");
+$("uLocal").onclick=()=>{MODE="local";db=null;mine=null;applyMode();showLocalSave()};
+function showLocalSave(){let sv=null;try{sv=JSON.parse(localStorage.evana_save)}catch(e){}
+  if(MODE=="local"&&sv&&sv.n&&RACE[sv.r]&&CLS[sv.c]){$("uSaved").style.display="block";$("uCont").textContent=`繼續：${sv.n}（Lv${sv.lv} ${sv.r}・${sv.c}）`;$("uCont").onclick=()=>begin(sv)}else if(MODE=="local")$("uSaved").style.display="none"}
+let busy=0;
+const NAMEOK=/^[一-鿿A-Za-z0-9_\-]{2,10}$/;
+function enterGoogleCreate(){ // Google 已登入、還沒有角色 → 只需要取名字、選種族職業（不用密碼）
+  gNew=1;$("uPw").style.display="none";$("uTabs").style.display="none";$("uGoogle").style.display="none";setTab("new");
+  $("uWarn").textContent="已用 Google 登入。請替你的角色取個名字，並選擇種族與職業。";
+}
+async function afterGoogle(){
+  const raw=(await tmo(cref().child("d").once("value"))).val();
+  if(raw)return begin(pickNewer(JSON.parse(raw)));
+  enterGoogleCreate();
+}
+$("uGoogle").onclick=async()=>{
+  if(busy||MODE!="auth")return;err("");busy=1;$("uGoogle").disabled=true;
+  try{const r=await tmo(auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()),180000);uid=r.user.uid;await afterGoogle()}
+  catch(e){console.warn(e);err(errMsg(e))}
+  busy=0;$("uGoogle").disabled=false;
+};
+$("uGo").onclick=async()=>{
+  if(busy)return;err("");const n=$("uName").value.trim().slice(0,10),pw=$("uPw").value;
+  if(MODE=="local")return begin(newChar(n||"旅人"));
+  if(!NAMEOK.test(n))return err("角色名稱請用 2～10 個中英文字或數字");
+  if(gNew){busy=1;$("uGo").disabled=true;try{if(!(await claimName(n)))throw{msg:"這個角色名稱已被使用"};begin(newChar(n))}catch(e){console.warn(e);err(errMsg(e))}busy=0;$("uGo").disabled=false;return}
+  if(pw.length<6)return err("密碼至少 6 個字元");
+  busy=1;$("uGo").disabled=true;
+  try{
+    if(tab=="new"){await acctRegister(n,pw);begin(newChar(n))}
+    else{const c=await acctLogin(n,pw);begin(c||newChar(n))}
+  }catch(e){console.warn(e);err(errMsg(e))}
+  busy=0;$("uGo").disabled=false;
+};
+async function contAuth(u){ // 瀏覽器還記得登入狀態時，一鍵繼續
+  uid=u.uid;try{const raw=(await tmo(cref().child("d").once("value"))).val();if(!raw)throw 0;begin(pickNewer(JSON.parse(raw)))}catch(e){err("讀取角色失敗，請重新登入")}
+}
+if(auth)auth.onAuthStateChanged(async u=>{
+  if(me){if((!u||u.uid!=uid)&&!kicked){kicked=1;if(mine)mine.remove();$("uOver").firstChild.textContent="這個瀏覽器的登入帳號已改變，連線已中斷。";$("uOver").style.display="flex"}return} // 同瀏覽器在別的分頁換帳號／登出
+  if(!u||busy)return; // busy：正在註冊／登入中，由該流程自己處理
+  try{const s=(await db.ref(`${ROOT}/chars/${u.uid}`).once("value")).val();
+    if(s&&s.n&&!me){$("uSaved").style.display="block";$("uCont").textContent=`繼續：${s.n}（Lv${s.lv} ${s.r}・${s.c}）`;$("uCont").onclick=()=>contAuth(u)}
+    else if(!s&&!me&&!busy){uid=u.uid;enterGoogleCreate()}}catch(e){}
+});
+try{const ln=localStorage.evana_last;if(ln&&MODE=="simple")$("uName").value=ln}catch(e){}
+function begin(d){
+  me=d;if(!me.cl)me.cl=[me.c];me.eq=me.eq||{};me.gear=Array.isArray(me.gear)?me.gear:Object.values(me.gear||{});me.gear.forEach(it=>it.en=it.en||[]);Object.values(me.eq).forEach(it=>it.en=it.en||[]);
+  if(me.g==null)me.g=100;me.bag=me.bag||{};me.hp=me.hp>0?Math.min(me.hp,mhp()):mhp();if(me.mp==null)me.mp=mmp();if(!me.at){me.at=baseAt(me.r);me.ap=me.lv}me.sk=me.sk||["防禦"];if(me.ep==null)me.ep=MEP;
+  me.q=Object.assign({k:0,g:0,f:0,e:0,r:0},me.q);me.qd=me.qd||{};me.bk=me.bk||{};me.tl=me.tl||[];me.ti=me.ti||"";
+  try{if(MODE!="local")localStorage.evana_last=me.n}catch(e){}
+  clearInterval(prevT);$("uStart").style.display="none";initNet();listen();push(true);save();
+  if(MODE!="local"){startSession();flush()}
+  say(`歡迎來到${MAPS[me.m].n}`);
+}
+applyMode();showLocalSave();
+let last=0,lastHud=0;
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  if(me){if(bt&&bt.ph!="wait")push();else{update(dt);draw(ts)}if(ts-lastHud>150){lastHud=ts;hud()}}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
