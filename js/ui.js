@@ -1,7 +1,7 @@
 "use strict";
 /* ===== ui.js：介面：共用面板元件、各選單（背包／角色／手札／商人／鍛造／賦魔／轉職／技能）、HUD ===== */
 /* ===== 介面共用元件：標題列＋分頁＋卡片列（所有選單共用） ===== */
-const PT={bag:"eq",at:"at",shop:"buy",skl:"gen"},TC=["","#d7dde8","#7fe08a","#5fb4ff","#ffb347"],SLI={w:"sword",h:"helm",a:"armor",b:"boot",r:"ring"},SLN=Object.fromEntries(SLOTS);
+const PT={bag:"eq",at:"at",shop:"buy",skl:"gen"},TC=["","#d7dde8","#7fe08a","#5fb4ff","#ffb347"],SLI={w:"sword",o:"shield",h:"helm",a:"armor",g:"glove",c:"cloak",b:"boot",r:"ring",n:"amulet"},SLN=Object.fromEntries(SLOTS);
 const pnl=(ti,ic,tb,body,rt="")=>`<div class="ph">${ico(ic,22)}<b>${ti}</b>${rt}<span class="px" onclick="closeP()" title="關閉（Esc）">✕</span></div>${tb}<div class="pb">${body}</div>`;
 const tbs=(k,a)=>`<div class="tbs">`+a.map(([v,n])=>`<button class="${PT[k]==v?"on":""}" onclick="PT.${k}='${v}';showPanel()">${n}</button>`).join("")+`</div>`;
 const sec=t=>`<div class="sec">${t}</div>`,chip=(a,b,c="")=>`<span class="chip ${c}">${a} <b>${b}</b></span>`,pgb=f=>`<div class="pg"><i style="width:${Math.max(0,Math.min(1,f))*100}%"></i></div>`,none=t=>`<div class="none">${t}</div>`;
@@ -11,12 +11,14 @@ const src=k=>{for(const m of Object.values(ZONES))if(m.mat.some(x=>x[0]==k))retu
 const SIMG={},sprI=(r,c,h=44)=>{const k=r+c;if(!SIMG[k])SIMG[k]=spr(r,c,0,4).toDataURL();return `<img class="ic" src="${SIMG[k]}" height="${h}" alt="">`};
 const stats=()=>`<div class="chips">${chip("HP",mhp())}${chip("MP",mmp())}${chip("物攻",patk()|0)}${chip("魔攻",matk()|0)}${chip("物防",def())}${chip("魔防",mdef())}</div>`;
 
+/* ----- 套裝加成：同系列裝備 3／5／7 件 ----- */
+const setH=()=>{const rows=EL4.map(e=>{const n=setN(e);if(!n)return"";return `<div class="dim" style="font-size:12px;line-height:1.7"><b style="color:${EL[e]}">${e}系套裝 ${n}/${SLOTS.length}</b>　`+SETB[e].map(([m,g])=>`<span style="${n>=m?"color:#7fe08a":""}">${m}件：${Object.entries(g).map(([k,v])=>fs(k,v)).join("、")}</span>`).join("　")+`</div>`}).join("");return rows?`<div class="tip" style="margin-top:6px"><b>套裝加成</b>（同一系列穿得越多越強）${rows}</div>`:""};
 /* ----- 背包 ----- */
 const bagBar=()=>`<div class="lvb" style="padding-bottom:2px"><b>${ico("bag",16)} 背包 ${bagUsed()} / ${bagCap()} 格</b>　<small class="dim">同名素材疊在同一格，每件裝備 1 格；轉職並修滿職業可擴充（上限 ${BAGMAX}）</small>${pgb(bagUsed()/bagCap())}</div>`;
 function bagP(){
   let b;
-  if(PT.bag=="eq")b=bagBar()+stats()+sec("裝備中")+SLOTS.map(([s,n])=>{const it=me.eq[s];return it?card(SLI[s],`<span class="dim">${n}</span>　${gname(it)}`,gd(it),`<button onclick="unequip('${s}')">卸下</button>`,"t"+it.t):card(SLI[s],`<span class="dim">${n}</span>　未裝備`,"","","off")}).join("")
-    +sec(`裝備庫（${me.gear.length}）`)+(me.gear.map((it,i)=>card(SLI[it.s],`<span class="dim">${SLN[it.s]}</span>　${gname(it)}`,gd(it),`<button class="bt2" onclick="equip(${i})">裝備</button>`,"t"+it.t)).join("")||none("沒有多餘的裝備，蒐集素材去找鍛造師打造吧"));
+  if(PT.bag=="eq")b=bagBar()+stats()+setH()+sec("裝備中")+SLOTS.map(([s,n])=>{const it=me.eq[s];return it?card(gico(it),`<span class="dim">${n}</span>　${gname(it)}`,gd(it),`<button onclick="unequip('${s}')">卸下</button>`,"t"+it.t):card(SLI[s],`<span class="dim">${n}</span>　未裝備`,"","","off")}).join("")
+    +sec(`裝備庫（${me.gear.length}）`)+(me.gear.map((it,i)=>card(gico(it),`<span class="dim">${SLN[it.s]}</span>　${gname(it)}`,gd(it),`<button class="bt2" onclick="equip(${i})">裝備</button>`,"t"+it.t)).join("")||none("沒有多餘的裝備，蒐集素材去找鍛造師打造吧"));
   else{const ks=Object.keys(me.bag),us=ks.filter(k=>ITEM[k]),ms=ks.filter(k=>!ITEM[k]);
     b=bagBar()+sec("消耗品")+(us.map(k=>card(itI(k),`<b>${k}</b>　× ${me.bag[k]}`,`${EFX[ITEM[k][0]]} ${ITEM[k][1]}`,`<button class="bt2" onclick="useIt('${k}')">使用</button>`)).join("")||none("沒有消耗品"))
      +sec("素材")+(ms.map(k=>card(itI(k),`<b>${k}</b>　× ${me.bag[k]}`,src(k))).join("")||none("沒有素材，去野外採集或打怪吧"))}
@@ -45,15 +47,15 @@ function shopH(){
   const ev=cityEv(me.m),sps=shopSp(),tip=`<div class="tip">今日活動【${ev.n}】${ev.d}　今日特價：<b>${sps}</b> 8 折</div>`;
   if(PT.shop=="buy")b=tip+SHOP.map(([k,p0])=>{const p=buyP(k,p0);return card(itI(k),`<b>${k}</b>${k==sps?'<span class="tag a">特價</span>':""}　<small style="display:inline" class="dim">持有 ${me.bag[k]||0}</small>`,`${EFX[ITEM[k][0]]} ${ITEM[k][1]}`,`<button class="bt2" ${me.g<p?"disabled":""} onclick="buy('${k}',${p0})">${p} G</button>`)}).join("");
   else if(PT.shop=="mat")b=tip+`<div class="tip">基本價：一般素材 3G・魔物素材 10G・精魄 40G・BOSS 素材 120G（實際收購價依市集活動與商店等級調整）</div>`+(Object.entries(me.bag).map(([k,v])=>card(itI(k),`<b>${k}</b>　× ${v}`,`單價 ${sellP(k)} G`,`<span class="bs"><button onclick="sell('${k}')">賣 1</button>${v>1?`<button onclick="sellAll('${k}')">全賣 ${sp(k)*v}G</button>`:""}</span>`)).join("")||none("沒有可以賣的東西"));
-  else b=me.gear.map((it,i)=>card(SLI[it.s],gname(it),gd(it),`<button onclick="sellG(${i})">賣 ${sellGP(it)} G</button>`,"t"+it.t)).join("")||none("沒有多餘的裝備（身上穿的不會被賣掉）");
+  else b=me.gear.map((it,i)=>card(gico(it),gname(it),gd(it),`<button onclick="sellG(${i})">賣 ${sellGP(it)} G</button>`,"t"+it.t)).join("")||none("沒有多餘的裝備（身上穿的不會被賣掉）");
   return pnl("道具商人","coin",tbs("shop",[["buy","購買"],["mat","賣素材"],["gear","賣裝備"]]),b,goldT());
 }
 /* ----- 鍛造師 ----- */
 function forgeH(){
-  const rc=rcp(fg.e,fg.t,fg.s),lk=fg.t>3&&!me.bk[fg.e],ec=forgeEP(fg.t),ok=!lk&&me.ep>=Math.max(5,ec)&&Object.entries(rc).every(([k,v])=>has(k,v)),it={s:fg.s,e:fg.e,t:fg.t,en:[]};
-  const sel=(a,key)=>`<div class="seg">`+a.map(([v,n])=>`<button class="${fg[key]==v?"on":""}" onclick="fg.${key}=${typeof v=="number"?v:`'${v}'`};showPanel()">${n}</button>`).join("")+`</div>`;
-  const b=sec("部位")+sel(SLOTS,"s")+sec("系列")+sel(EL4.map(x=>[x,x]),"e")+sec("品階")+sel([[1,"粗製"],[2,"精良"],[3,"傑作"],[4,"傳說"]],"t")
-    +sec("成品")+card(SLI[it.s],gname(it),gd(it),"","t"+it.t)
+  const rc=rcp(fg.e,fg.t,fg.s),lk=fg.t>3&&!me.bk[fg.e],ec=forgeEP(fg.t),ok=!lk&&me.ep>=Math.max(5,ec)&&Object.entries(rc).every(([k,v])=>has(k,v)),it={s:fg.s,e:fg.e,t:fg.t,v:fgv(),en:[]};
+  const sel=(a,key)=>`<div class="seg">`+a.map(([v,n])=>`<button class="${fg[key]==v?"on":""}" onclick="fg.${key}=${typeof v=="number"?v:`'${v}'`}${key=="s"?";fg.v=0":""};showPanel()">${n}</button>`).join("")+`</div>`;
+  const b=sec("部位")+sel(SLOTS,"s")+sec("款式")+sel(VR[fg.s].map((x,i)=>[i,x[0]]),"v")+sec("系列")+sel(EL4.map(x=>[x,x]),"e")+sec("品階")+sel([[1,"粗製"],[2,"精良"],[3,"傑作"],[4,"傳說"]],"t")
+    +sec("成品")+card(gico(it),gname(it),gd(it),"","t"+it.t)
     +sec("所需材料")+`<div class="chips">`+Object.entries(rc).map(([k,v])=>`<span class="chip ${has(k,v)?"ok":"no"}">${ico(itI(k),16)} ${k} <b>${me.bag[k]||0}/${v}</b></span>`).join("")+`</div>`
     +(lk?`<div class="warn">需要先討伐 ${BOSS[fg.e].n}，才能鍛造傳說裝備。</div>`:"")
     +`<button class="bt2 big" ${ok?"":"disabled"} onclick="forge()">${me.ep<Math.max(5,ec)?`精力不足（需要 EP ${Math.max(5,ec)}，去洗澡恢復）`:`鍛造（-${ec} EP）`}</button>`;
@@ -62,7 +64,7 @@ function forgeH(){
 /* ----- 賦魔師 ----- */
 function enchH(){
   const rows=allG().map((it,i)=>{const c=ecost(it),ok=me.g>=c.g&&has(c.d,c.n)&&me.ep>=Math.max(5,c.ep),btn=(j,t)=>`<button class="${j<0?"bt2":""}" ${ok?"":"disabled"} onclick="ench(${i},${j})">${t}</button>`;
-    return `<div class="cd t${it.t}" style="display:block"><div class="rw">${ico(SLI[it.s],26)}<div class="m">${gname(it)}${me.eq[it.s]===it?`<span class="tag">裝備中</span>`:""}<small>${gd(it)}</small></div></div>`
+    return `<div class="cd t${it.t}" style="display:block"><div class="rw">${ico(gico(it),26)}<div class="m">${gname(it)}${me.eq[it.s]===it?`<span class="tag">裝備中</span>`:""}<small>${gd(it)}</small></div></div>`
       +it.en.map(([k,v],j)=>`<div class="rw en"><span>✦ ${fs(k,v)}</span>${btn(j,"重鑄")}</div>`).join("")
       +(it.en.length<it.t?`<div class="rw en"><span class="dim">✦ 空位（已賦魔 ${it.en.length}/${it.t}）</span>${btn(-1,"賦魔")}</div>`:"")
       +`<small style="margin-top:4px">每次 ${c.g} G ＋ ${c.d} × ${c.n}（持有 ${me.bag[c.d]||0}）＋ ${c.ep} EP</small></div>`}).join("");

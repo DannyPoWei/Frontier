@@ -24,6 +24,9 @@ const QS=[
   {id:"s1",n:"揚帆啟航",d:"在河流或海洋上航行（走進水裡就會變成小船）",f:()=>me.q.s||0,t:1,rw:{g:120}},
   {id:"h1",n:"有個家",d:"向地產商購買自宅",f:()=>me.home?1:0,t:1,rw:{g:150}},
   {id:"n1",n:"開國君主",d:"建立自己的國家",f:()=>me.q.n||0,t:1,rw:{g:500,ap:2},ti:"開國君主"},
+  {id:"sx3",n:"成套的力量",d:"身上同一系列的裝備穿滿 3 件（套裝加成）",f:()=>Math.max(...EL4.map(setN)),t:3,rw:{g:200,ap:1}},
+  {id:"sx7",n:"全副武裝",d:"身上同一系列的裝備穿滿 7 件",f:()=>Math.max(...EL4.map(setN)),t:7,rw:{g:900,ap:2},ti:"套裝達人"},
+  {id:"eq9",n:"頭到腳趾",d:"9 個裝備部位全部穿上",f:()=>Object.keys(me.eq).length,t:9,rw:{g:500,ap:1}},
   {id:"ba",n:"元素制霸",d:"四大 BOSS 都討伐過",f:()=>EL4.filter(e=>me.bk[e]).length,t:4,rw:{g:2000,ap:3},ti:"伊凡那英雄"}];
 const rwT=r=>[r.g&&r.g+"G",r.ap&&`AP+${r.ap}`,...Object.entries(r.i||{}).map(([k,v])=>`${k}×${v}`)].filter(Boolean).join("、");
 function chkQ(){

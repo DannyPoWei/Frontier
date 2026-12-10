@@ -14,9 +14,10 @@ console.warn=()=>{};
 (0,eval)(js+`;globalThis.T={begin,REC,engage,tick,bAct,mhp,mmp,get me(){return me},get bt(){return bt},set grace(v){grace=v},bEnd,hitr,patk,matk,CS,foeHit,setbt(v){bt=v},mdef,def};`);
 
 const T=globalThis.T;
-T.begin({v:3,n:"t",r:"人類",c:"戰士",cl:["戰士"],lv:20,ap:0,sp:0,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,cha:5,wil:200,ins:5},sk:[],ps:[],ep:100,bag:{},m:0,x:0,y:0,hp:0,g:0,mp:99,eq:{},gear:[]});
+T.begin({v:4,n:"t",r:"人類",c:"戰士",cl:["戰士"],lv:20,ap:0,sp:0,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,cha:5,wis:200,ins:5},sk:[],ps:[],ep:100,bag:{},m:0,x:0,y:0,hp:0,g:0,mp:99,eq:{},gear:[]});
 const me=T.me;me.hp=1e9;
 const b={mm:{atk:38,nm:"風暴龍",lv:16,mhp:1000},m:{e:"風"},pi:1,guard:0,log:[],ds:0};
 T.setbt(b);
-let mn=1e9,mx=0;for(let i=0;i<500;i++){const d=T.foeHit(b,1,"x");mn=Math.min(mn,d);mx=Math.max(mx,d)}
+let mn=1e9,mx=0;for(let i=0;i<500;i++){const d=T.foeHit(b,1,"x");if(!d)continue;mn=Math.min(mn,d);mx=Math.max(mx,d)}
+if(mn<Math.round(38*.8*.35)-1){console.log("FAIL 防禦下限被突破",mn);process.exit(1)}
 console.log("mdef",T.mdef(),"magic dmg range with huge wil:",mn,mx,"(raw≈38*風剋人類1.0; floor 35% ≈",Math.round(38*.9*.35),")");

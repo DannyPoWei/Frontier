@@ -1,7 +1,7 @@
 "use strict";
 /* ===== battle.js：ATB 回合制戰鬥、BOSS 戰、戰鬥畫面與指令面板、戰利品 ===== */
 /* ===== ATB 時間條戰鬥：敏捷決定集氣速度，集滿才能操作 攻擊／技能／道具（選單開啟時時間暫停） ===== */
-const mmp=()=>Math.round((20+me.lv*3)*(1+pv("mq")));
+const mmp=()=>Math.round((20+me.lv*3+me.at.wis*2)*(1+pv("mq")))+gv("mp");   // 智慧 → MP
 const locked=r=>r&&r.lk&&r.lk!=uid&&now()-r.lt<90000; // 別人正在跟這隻怪戰鬥
 const BSPD=1.5; // 戰鬥節奏：時間條與動畫停頓的加速倍率（調高 → 更快）
 const sl=ms=>new Promise(r=>setTimeout(r,ms/BSPD));
@@ -20,7 +20,7 @@ function engage(i){
 function openBattle(){
   const b=bt,e=$("uBattle");b.ph="run";
   e.style.background="#0b1020";
-  e.innerHTML=`<div id="bSc" style="background:linear-gradient(#10183a,${b.m.c} 52%,${b.m.c2} 52%)"><div id="bIm" class="bi box"><div id="bImT"></div><div class="bar"><i id="bImH" style="background:#5fd36b"></i></div><small id="bImS"></small><div class="bar" style="height:5px"><i id="bImM" style="background:#4aa3ff"></i></div><div id="bImE"></div><div class="atb" id="bPw"><span>行動</span><div class="bar"><i id="bP" style="background:#ffd76a;width:0"></i></div></div></div><div id="bIn" class="bi box"><div id="bInT"></div><div class="bar"><i id="bInH" style="background:#e5484d"></i></div><small id="bInS"></small><div class="atb"><span>行動</span><div class="bar"><i id="bE" style="background:#ff8a4a;width:0"></i></div></div></div><canvas id="bMe" width="${SPR.SW*4}" height="${SPR.SH*4}"></canvas><div id="bMon" class="bc${b.boss?" bos":""}"${b.boss?"":` style="background:${EL[b.m.e]}"`}>${b.boss?`<canvas id="bMonC" width="240" height="230"></canvas>`:dn(b.mm)}</div></div><div id="bPan"></div>`;
+  e.innerHTML=`<div id="bSc" style="background:linear-gradient(#7fd0ff,#d6f1ff 50%,${b.m.c} 52%,${b.m.c2} 100%)"><div id="bIm" class="bi box"><div id="bImT"></div><div class="bar"><i id="bImH" style="background:#5fd36b"></i></div><small id="bImS"></small><div class="bar" style="height:5px"><i id="bImM" style="background:#4aa3ff"></i></div><div id="bImE"></div><div class="atb" id="bPw"><span>行動</span><div class="bar"><i id="bP" style="background:#ffd76a;width:0"></i></div></div></div><div id="bIn" class="bi box"><div id="bInT"></div><div class="bar"><i id="bInH" style="background:#e5484d"></i></div><small id="bInS"></small><div class="atb"><span>行動</span><div class="bar"><i id="bE" style="background:#ff8a4a;width:0"></i></div></div></div><canvas id="bMe" width="${SPR.SW*4}" height="${SPR.SH*4}"></canvas><div id="bMon" class="bc${b.boss?" bos":""}"${b.boss?"":` style="background:${EL[b.m.e]}"`}>${b.boss?`<canvas id="bMonC" width="240" height="230"></canvas>`:dn(b.mm)}</div></div><div id="bPan"></div>`;
   e.style.display="flex";b.log=[b.boss?`⚔ BOSS【${b.mm.nm}】現身！（Lv${b.mm.lv}・${b.m.e}屬性・${b.pi?"魔法":"物理"}型）與其他玩家一起打倒它吧！`:`遭遇 Lv${b.mm.lv} ${dn(b.mm)}（${b.m.e}屬性・${b.pi?"魔法":"物理"}型）！`];
   b.iv=setInterval(()=>tick(.05),50);bUpd();bPanel();push(true);
 }
@@ -73,6 +73,7 @@ function bossHit(d){ // 把傷害寫進全服共用的 BOSS 血量（交易式�
   const b=bt,mm=b.mm;b.dealt=(b.dealt||0)+d;
   txn(b.path,cur=>{const h=eff(mm,cur);if(h<=0)return;const nh=Math.max(0,h-d);return nh>0?{hp:nh,t:SV}:{hp:0,t:SV,kb:me.n}},s=>{if(s&&s.hp<=0&&s.kb==me.n)b.last=1});
 }
+const DV=.2,rv=()=>1-DV+Math.random()*DV*2; // 傷害隨機係數：每一擊在 ±20% 之間浮動（玩家與怪物都適用）
 async function bAct(s){ // 玩家行動
   const b=bt;if(!b||b.ph!="run"||!b.ready||b.busy)return;
   b.busy=1;b.ready=0;b.pb=0;b.menu=0;bPanel();
@@ -88,8 +89,8 @@ async function bAct(s){ // 玩家行動
       let tot=0,crit=0;
       for(let i=0;i<(sk.n||1);i++){
         if(!sk.ah&&Math.random()>hitr(b.mm))continue;
-        const cr=Math.random()<.05+pv("cr")+gv("cr");crit+=cr;
-        tot+=Math.max(1,Math.round((sk.t=="m"?matk():patk())*sk.m*(.9+Math.random()*.2)*mu*(1+gv("e"+el))*(had?1+had[0]:1)*(b.arm?.7:1)*(cr?1.6:1)));
+        const cr=Math.random()<critR();crit+=cr;
+        tot+=Math.max(1,Math.round((sk.t=="m"?matk():patk())*sk.m*rv()*mu*(1+gv("e"+el))*(had?1+had[0]:1)*(b.arm?.7:1)*(cr?1.6:1)));
       }
       if(!tot){blog(`${me.n} 使用${s}…但是 Miss 了！`);pop("bMon","Miss","#ccc")}
       else{b.mh-=tot;if(b.boss)bossHit(tot);blog(`${me.n} 使用${s}${sk.n>1?`（${sk.n}連擊）`:""}，造成 ${tot} ${sk.t=="m"?"魔法":"物理"}傷害${crit?"（暴擊！）":""}${mu>1?"（剋制！）":mu<1?"（被抵抗）":""}`);pop("bMon",tot,crit?"#ff9a3c":"#ffe27a");
@@ -112,11 +113,11 @@ async function bAct(s){ // 玩家行動
   b.busy=0;if(b.mh<=0)return bFinish("win");if(me.hp<=0)return bFinish("lose");bPanel();
 }
 function foeHit(b,f,tag){ // 怪物對玩家的一次攻擊；物理吃防禦與物減，魔法吃魔防(毅力)與魔減；回傳傷害（0=閃避）
-  const raw=b.mm.atk*f*(.9+Math.random()*.2)*mult(b.m.e,RACE[me.r].e)*(1-Math.min(.6,pv(b.pi?"md":"df")))*(1-Math.min(.5,gv("r"+b.m.e)));
+  const raw=b.mm.atk*f*rv()*mult(b.m.e,RACE[me.r].e)*(1-Math.min(.6,pv(b.pi?"md":"df")))*(1-Math.min(.5,gv("r"+b.m.e)));
   let d=Math.max(1,Math.round(Math.max(raw*.35,raw-(b.pi?mdef():def())))); // 防禦最多擋掉 65%（升級點數多了，不能讓人堆到完全免傷）
   const g=b.guard,w=b.ds;if(g){d=Math.max(1,Math.round(d*g));b.guard=0}
   if(w){d=Math.max(1,Math.round(d*(1-w[0])));if(--w[1]<=0)b.ds=0}
-  if(Math.random()<Math.min(.5,pv("ev")+gv("ev"))){blog(`${dn(b.mm)} ${tag}，但你閃開了！`);pop("bMe","閃避","#ccc");return 0}
+  if(Math.random()<evaR()){blog(`${dn(b.mm)} ${tag}，但你閃開了！`);pop("bMe","閃避","#ccc");return 0}
   me.hp-=d;blog(`${dn(b.mm)} ${tag}，你受到 ${d} 傷害${g?"（防禦減傷）":""}`);pop("bMe","-"+d,"#ff6b6b");return d;
 }
 async function bossAct(b){ // BOSS 行動：依共用血量分三階段，二階段起會施放招牌技
@@ -149,7 +150,7 @@ function bossLoot(b){
   if(Math.random()<.75){const n=1+(Math.random()<.35?1:0);loot(B[1],n)}
   const sn=1+(Math.random()<.5?1:0);loot(SP[e],sn);
   for(const[mt]of b.m.mat){const n=2+(Math.random()*3|0);loot(mt,n)}
-  if(Math.random()<.15+(b.last?.2:0)+part*.3){const s=SLOTS[Math.random()*5|0][0],it={s,e,t:4,en:[rollEn()]};if(addGear(it,1)){blog(`✨ 寶物！獲得 ${gn(it)}`);announce(`${me.n} 從 ${mm.nm} 身上獲得了 ${gn(it)}！`)}else blog(fullMsg(gn(it)))}
+  if(Math.random()<.15+(b.last?.2:0)+part*.3){const s=SLOTS[Math.random()*SLOTS.length|0][0],it={s,e,t:4,v:Math.random()*VR[s].length|0,en:[rollEn()]};if(addGear(it,1)){blog(`✨ 寶物！獲得 ${gn(it)}`);announce(`${me.n} 從 ${mm.nm} 身上獲得了 ${gn(it)}！`)}else blog(fullMsg(gn(it)))}
   me.bk[e]=(me.bk[e]||0)+1;me.q.k++;
   if(b.last)announce(`${me.n} 給了 ${mm.nm} 致命一擊！`);
 }
@@ -159,9 +160,9 @@ function bFinish(r){
     if(b.boss)bossLoot(b);
     else{
       const lv0=me.lv,e=b.m.e;gain(mm.exp);blog(`🏆 勝利！獲得經驗值 ${mm.exp}`);lvLog(lv0);
-      if(mm.rare||Math.random()<.6+pv("dp")){const mt=b.m.mat[Math.random()*2|0],n=1+(Math.random()<.4?1:0);loot(mt[0],n)}
-      if(mm.rare||Math.random()<.3+(mm.lv>=5?.25:0)+pv("dp")){const dm=DROP[e][b.pi],n=mm.rare&&Math.random()<.5?2:1;loot(dm,n,"獲得魔物素材 ")}
-      if(mm.rare&&Math.random()<.5+pv("dp"))loot(SP[e],1,"✨ 獲得稀有素材 ");
+      if(mm.rare||Math.random()<.6+dpb()){const mt=b.m.mat[Math.random()*2|0],n=1+(Math.random()<.4?1:0);loot(mt[0],n)}
+      if(mm.rare||Math.random()<.3+(mm.lv>=5?.25:0)+dpb()){const dm=DROP[e][b.pi],n=mm.rare&&Math.random()<.5?2:1;loot(dm,n,"獲得魔物素材 ")}
+      if(mm.rare&&Math.random()<.5+dpb())loot(SP[e],1,"✨ 獲得稀有素材 ");
       const gd0=Math.round(mm.exp*(.8+Math.random()*.6));me.g+=gd0;blog(`獲得 ${gd0} 金幣`);
       me.q.k++;if(mm.rare)me.q.r++;
       txn(b.path,()=>({hp:0,t:SV}),()=>{}); // 怪物對所有玩家死亡，15秒後重生

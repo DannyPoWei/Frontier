@@ -2,16 +2,21 @@
 /* ===== player.js：玩家角色：me、屬性公式、存檔 save()、升級 gain()、加屬性點 upAt() ===== */
 /* ===== 角色 ===== */
 let me=null;
-const mhp=()=>Math.round((50+me.lv*12)*RACE[me.r].hp*CLS[me.c][0]*(1+pv("hb")))+gv("hp");
-const MEP=100,ATN=[["str","力量","物攻"],["end","耐力","物攻"],["agi","敏捷","時間條速度"],["rea","反應","命中率"],["wis","智慧","魔攻(少)"],["cha","魅力","魔攻(多)"],["wil","毅力","魔防"],["ins","悟性","降低SP消耗"]];
-const RA={人類:{},人魚:{cha:3,wis:1,str:-1},矮人:{end:3,wil:1,agi:-1},風行者:{agi:3,rea:2,end:-1}}; // 種族屬性加成
+const mhp=()=>Math.round((50+me.lv*12+me.at.end*2)*RACE[me.r].hp*CLS[me.c][0]*(1+pv("hb")))+gv("hp");   // 耐力 → HP
+/* ===== 六項屬性（每升一級 +3 AP 自由分配）=====
+   力量 → 物攻　耐力 → 物防、HP　敏捷 → 時間條速度、閃避　反應 → 命中率　智慧 → 魔攻、魔防、MP　幸運 → 暴擊、掉寶 */
+const MEP=100,ATN=[["str","力量","物攻"],["end","耐力","物防・HP"],["agi","敏捷","時間條速度・閃避"],["rea","反應","命中率"],["wis","智慧","魔攻・魔防・MP"],["luk","幸運","暴擊率・掉寶率"]];
+const RA={人類:{luk:2},人魚:{wis:3,luk:1,str:-1},矮人:{end:3,str:1,agi:-1},風行者:{agi:3,rea:2,end:-1}}; // 種族屬性加成
 const baseAt=r=>{const a={};ATN.forEach(([k])=>a[k]=5+((RA[r]||{})[k]||0));return a};
-const patk=()=>(4+me.at.str*1.2+me.at.end*.6+gv("pa"))*CLS[me.c][1]*(1+pv("pa"));   // 力量、耐力 → 物攻（+裝備）
-const matk=()=>(4+me.at.cha*1.4+me.at.wis*.4+gv("ma"))*CLS[me.c][1]*(1+pv("ma"));   // 魅力(大)、智慧(小) → 魔攻（+裝備）
-const mdef=()=>Math.round(me.at.wil*.8+gv("mf"));                           // 毅力 → 魔防（+裝備）
+const patk=()=>(4+me.at.str*1.7+gv("pa"))*CLS[me.c][1]*(1+pv("pa"));   // 力量 → 物攻（+裝備）
+const matk=()=>(4+me.at.wis*1.7+gv("ma"))*CLS[me.c][1]*(1+pv("ma"));   // 智慧 → 魔攻（+裝備）
+const mdef=()=>Math.round(me.at.wis*.7+gv("mf"));                       // 智慧 → 魔防（+裝備）
 const hitr=mm=>Math.min(.98,Math.max(.4,.85+pv("ht")+gv("ht")+(me.at.rea-(3+mm.lv*1.2))*.02)); // 反應 → 命中率
-const atbr=()=>(.15+me.at.agi*.03)*(1+pv("ag")+gv("ag"));                                        // 敏捷 → 時間條每秒集氣量
-const def=()=>gv("df")+(me.lv>>1);
+const atbr=()=>(.15+me.at.agi*.03)*(1+pv("ag")+gv("ag"));               // 敏捷 → 時間條每秒集氣量
+const critR=()=>Math.min(.75,.03+me.at.luk*.004+pv("cr")+gv("cr"));     // 幸運 → 暴擊率（基礎 3%）
+const evaR=()=>Math.min(.5,me.at.agi*.003+pv("ev")+gv("ev"));           // 敏捷 → 閃避率
+const dpb=()=>pv("dp")+gv("dp")+me.at.luk*.008;                         // 幸運 → 掉寶率加成
+const def=()=>Math.round(me.at.end*.8+gv("df")+(me.lv>>1));   // 耐力 → 物防（+裝備、+等級）
 const spd=()=>120*RACE[me.r].spd*CLS[me.c][3];
 const LVAP=3,LVSP=3,need=()=>10+me.lv*12; // 升級所需經驗；每升 1 級獲得 3 點 AP（自由加屬性）與 3 點 SP（向技能導師學技能）
 let lastCloud=0;
@@ -39,7 +44,7 @@ function addItem(n,k=1,quiet){if(!canTake(n)){if(!quiet)say(fullMsg(n));return f
 function addGear(it,quiet){if(bagUsed()>=bagCap()){if(!quiet)say(fullMsg(gn(it)));return false}me.gear.push(it);return true}
 /* ===== EP：只在建設、工作、生產（採集）、製造時消耗，不會自然恢復，只能靠洗澡補滿（見 life.js）；EP 不足 5 時什麼都不能做 ===== */
 const epOk=(c,w)=>{if(me.ep<Math.max(5,c)){say(`精力不足（需要 EP ${Math.max(5,c)}）${w?"，無法"+w:""}。洗個澡可以恢復`);return false}return true};
-function gain(x){me.xp+=Math.round(x*(1+pv("ex")));let up=0;while(me.xp>=need()){me.xp-=need();me.lv++;me.ap+=LVAP;me.sp+=LVSP;up++}if(up){me.hp=mhp();me.mp=mmp();say(`⬆ 升級！Lv ${me.lv}　AP +${LVAP*up}　SP +${LVSP*up}`);save()}}
+function gain(x){me.xp+=Math.round(x*(1+pv("ex")+gv("ex")));let up=0;while(me.xp>=need()){me.xp-=need();me.lv++;me.ap+=LVAP;me.sp+=LVSP;up++}if(up){me.hp=mhp();me.mp=mmp();say(`⬆ 升級！Lv ${me.lv}　AP +${LVAP*up}　SP +${LVSP*up}`);save()}}
 const lvLog=lv0=>{if(me.lv>lv0)blog(`⬆ 升級！Lv ${me.lv}　AP +${LVAP*(me.lv-lv0)}　SP +${LVSP*(me.lv-lv0)}`)};
 
 function upAt(k,n=1){n=Math.min(n,me.ap);if(n<1)return;me.ap-=n;me.at[k]+=n;me.hp=Math.min(me.hp,mhp());save();showPanel()}

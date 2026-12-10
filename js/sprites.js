@@ -2,7 +2,7 @@
 /* ===== sprites.js：像素角色繪製引擎（程式即時產生 22×30 精靈）與精靈快取 ===== */
 /* ===== 像素角色繪製引擎：以程式即時產生角色精靈，不需任何圖檔 =====
  render(race,cls,dir,frame) → 22×30 RGBA 像素（含自動描邊）
- dir：0=下(正面) 1=上(背面) 2=左 3=右；frame：0-3 走路、4 待機、5 待機呼吸 */
+ dir：0=下(正面) 1=上(背面) 2=左 3=右；4=東南 5=西南 6=西北 7=東北（四個斜向：以正面／背面為底，頭部轉向行進方向）；frame：0-3 走路、4 待機、5 待機呼吸 */
 const SPR=(()=>{
 const SW=22,SH=30,OX=3,OY=5,HC={};
 const hx=c=>HC[c]||(HC[c]=c.length==4?[1,2,3].map(i=>parseInt(c[i]+c[i],16)):[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);
@@ -224,14 +224,22 @@ function draw(B,Rc,Lk,dir,f){
 }
 
 function render(race,cls,dir,f){
-  const Rc=RACES[race]||RACES.人類,Lk=LOOK[cls]||LOOK.拳法家,flip=dir==3;
-  const B=Buf();draw(B,Rc,Lk,flip?2:dir,f);
+  const Rc=RACES[race]||RACES.人類,Lk=LOOK[cls]||LOOK.拳法家,flip=dir==3,dg=dir>=4,base=dg?(dir<6?0:1):dir;
+  const B=Buf();draw(B,Rc,Lk,flip?2:base,f);
+  if(dg){ // 斜向：頭與上半身朝行進方向轉 1～2 像素，軀幹跟著偏一格，看起來像 3/4 視角
+    const sg=(dir==4||dir==7)?1:-1,d=B.d,neck=24-Rc.legH-Rc.tH+OY,sh=(y0,y1,n)=>{for(let y=y0;y<y1;y++)for(let k=0;k<n;k++){if(sg>0){for(let x=SW-1;x>0;x--)for(let i=0;i<4;i++)d[(y*SW+x)*4+i]=d[(y*SW+x-1)*4+i];for(let i=0;i<4;i++)d[(y*SW)*4+i]=0}else{for(let x=0;x<SW-1;x++)for(let i=0;i<4;i++)d[(y*SW+x)*4+i]=d[(y*SW+x+1)*4+i];for(let i=0;i<4;i++)d[(y*SW+SW-1)*4+i]=0}}};
+    sh(0,neck,2);sh(neck,neck+Math.max(2,Rc.tH-2),1);
+  }
   const o=outline(B.d);
   if(flip)for(let y=0;y<SH;y++)for(let x=0;x<SW>>1;x++)for(let i=0;i<4;i++){const p=(y*SW+x)*4+i,q=(y*SW+(SW-1-x))*4+i,t=o[p];o[p]=o[q];o[q]=t}
   return o;
 }
 return{RACES,LOOK,SW,SH,OX,OY,render};
 })();
+
+/* ===== 八方向：由位移向量決定朝向（0下 1上 2左 3右 4東南 5西南 6西北 7東北） ===== */
+const D8=[3,4,0,5,2,6,1,7]; // 角度分區（東、東南、南、西南、西、西北、北、東北）→ 精靈方向
+const dir8=(dx,dy)=>D8[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
 
 /* ===== 精靈快取與繪製：腳底中心 (fx,fy)，sc=放大倍率 ===== */
 const SSC=2,SPCACHE={};

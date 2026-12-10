@@ -7,6 +7,7 @@ run(){ echo; echo "=== $*"; "$@" > out/last.log 2>&1; rc=$?; tail -n 3 out/last.
 run node smoke_render.js
 run node smoke_boss.js
 run node test_world_grid.js
+run node test_stats.js
 run node test_defense_floor.js
 run python3 test_levels.py
 run python3 test_multiplayer.py || run python3 test_multiplayer.py   # 戰鬥計時偶爾受機器忙碌影響，失敗自動重試一次

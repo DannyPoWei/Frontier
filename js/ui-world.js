@@ -2,22 +2,25 @@
 /* ===== ui-world.js：世界相關選單：世界地圖、公共浴場、自宅、工作公告、傳送師、地產商、政廳（聖城／國家）；載入後登記進 PANELS ===== */
 /* ----- 世界地圖（M）：藍點＝聖城、閃爍紅點＝目前位置、閃爍房屋＝自宅、☠＝BOSS 巢穴、彩色格＝玩家國家 ----- */
 let wmMode=null,wmSet=new Set(),wmSel=null,wmName="";            // wmMode：null／"found"（選建國領地）／"expand"（選擴張的格）
-const ZC={水:"#2c6f94",火:"#8a4a36",地:"#7a6840",風:"#4f8a63"},natCol=id=>`hsl(${hsh(id)%360},58%,42%)`;
+const ZC={水:"#58c2b0",火:"#e39a5a",地:"#cdb06a",風:"#7fd070"},natCol=id=>`hsl(${hsh(id)%360},58%,42%)`;
 const wmClick=i=>{if(wmMode=="found"){if(i!=me.m){wmSet.has(i)?wmSet.delete(i):wmSet.add(i)}}else if(wmMode=="expand")return expandNation(i);else wmSel=i;showPanel()};
 const wmStart=m=>{wmMode=m;wmSet=new Set([me.m]);showPanel()},wmStop=()=>{wmMode=null;wmSet=new Set();showPanel()};
+const wmPos=()=>{const[gx,gy]=gpos();return `目前座標 <b>X ${gx}　Y ${gy}</b>（區塊 ${cxo(me.m)},${cyo(me.m)}）　${cName(me.m)}${onBoat?" ⛵":""}`};
+const gpos=()=>[cxo(me.m)*W+(me.x/TS|0),cyo(me.m)*H+(me.y/TS|0)];
+let wmM=-1; // 地圖面板上次畫的「目前所在格」；走到別格就要更新紅點
 function wmH(){
-  const sel=wmSel==null?me.m:wmSel,cells=[];
+  wmM=me.m;const sel=wmSel==null?me.m:wmSel,cells=[];
   for(let y=0;y<WGH;y++)for(let x=0;x<WGW;x++){
-    const i=cid(x,y),f=cellInfo(i);let bg=f.k=="sea"?"#1f5a9a":f.nid?natCol(f.nid):ZC[f.z]||"#444",inn="";
+    const i=cid(x,y),f=cellInfo(i);let bg=f.k=="sea"?"#3d8fd8":f.nid?natCol(f.nid):ZC[f.z]||"#444",inn="";
     const riv=RIVERS.includes(x)&&f.k!="sea"&&f.k!="city"?"background-image:linear-gradient(90deg,transparent 38%,#4aa3ff 38%,#4aa3ff 62%,transparent 62%);":"";
     if(f.k=="city")inn+=`<i class="wmc"></i>`;
     if(f.k=="boss")inn+=`<span class="wmb">☠</span>`;
     if(f.k=="cap")inn+=`<span class="wmb">⚑</span>`;
     if(me.home&&me.home.c==i)inn+=`<span class="wmh">${ico("home",15)}</span>`;
     if(me.m==i)inn+=`<i class="wmme"></i>`;
-    cells.push(`<div class="wc${sel==i?" sel":""}${wmSet.has(i)?" pick":""}" style="background-color:${bg};${riv}" title="(${x},${y}) ${f.n}" onclick="wmClick(${i})">${inn}</div>`);
+    cells.push(`<div id="wc${i}" class="wc${sel==i?" sel":""}${wmSet.has(i)?" pick":""}" style="background-color:${bg};${riv}" title="(${x},${y}) ${f.n}" onclick="wmClick(${i})">${inn}</div>`);
   }
-  const f=cellInfo(sel),n=f.nid?NAT[f.nid]:null,gx=cxo(me.m)*W+(me.x/TS|0),gy=cyo(me.m)*H+(me.y/TS|0);
+  const f=cellInfo(sel),n=f.nid?NAT[f.nid]:null,[gx,gy]=gpos();
   let d=`<div class="cd"><div class="m"><b>${f.n}</b>${f.z?`<span class="tag" style="background:${EL[f.z]}55">${f.z}屬性</span>`:""}<small>區塊 (${cxo(sel)},${cyo(sel)})　${sel==me.m?"你在這裡":`距離你 ${cdis(sel,me.m)} 格`}${f.lv?`　建議 Lv${f.lv}～${f.lv+2}`:""}</small>`
     +(f.k=="city"?`<small>系統城（1 格）：所有 NPC 都在城裡，不屬於任何玩家。</small>`:"")
     +(n?`<small>君主 ${n.on}　領土 ${ncells(n).length} 格　國庫 ${n.tr||0} G</small>`:"")
@@ -37,7 +40,7 @@ function wmH(){
       +(!myNat()&&!can?`<div class="dim" style="margin-top:6px;font-size:12px">想建國：走到未被佔領的野外格（非聖城、海洋、BOSS 巢穴），再打開地圖。</div>`:"");
   }
   const key=`<div class="dim" style="font-size:11.5px;line-height:1.7;margin-top:8px"><i class="wmc" style="display:inline-block;vertical-align:middle"></i> 聖城　<i class="wmme" style="display:inline-block;vertical-align:middle"></i> 你　${ico("home",13)} 自宅　☠ BOSS　⚑ 國家首都　<span style="color:#4aa3ff">▮</span> 河流</div>`;
-  return pnl("世界地圖","map","",`<div class="tip">目前座標 <b>X ${gx}　Y ${gy}</b>（區塊 ${cxo(me.m)},${cyo(me.m)}）　${cName(me.m)}</div><div class="wmg" style="margin-top:8px">${cells.join("")}</div>${key}`+d+act,`<span class="gd">${cName(me.m)}</span>`);
+  return pnl("世界地圖","map","",`<div class="tip" id="wmpos">${wmPos()}</div><div class="wmg" style="margin-top:8px">${cells.join("")}</div>${key}`+d+act,`<span class="gd">${cName(me.m)}</span>`);
 }
 
 /* ----- 公共浴場 ----- */
@@ -98,6 +101,16 @@ function govH(){
 Object.assign(PANELS,{wm:wmH,bath:bathH,hm:hmH,jobs:jobsH,tele:teleH,land:landH,gov:govH});
 /* 倒數：只更新文字，不重畫面板（重畫會吃掉正在按的按鈕）；倒數到 0 才重畫 */
 function tickPanel(){
+  if(pk=="wm"){ // 開著世界地圖走路：座標每次都更新；走到別的格，紅點跟著移動
+    const e=$("wmpos");if(!e)return;
+    if(wmM!=me.m){
+      wmM=me.m;if(wmMode=="found")wmSet=new Set([me.m]); // 建國模式下首都就是目前所在格
+      const ty=document.activeElement&&document.activeElement.id=="wmName"; // 正在輸入國名時不要整個重畫，只移動紅點
+      if(!ty)return showPanel();
+      const o=document.querySelector(".wmg .wmme");if(o)o.remove();const c=$("wc"+me.m);if(c)c.insertAdjacentHTML("beforeend",`<i class="wmme"></i>`);
+    }
+    const h=wmPos();if(e.innerHTML!=h)e.innerHTML=h;return;
+  }
   const e=$("bcd");if(!e||!pk||(pk!="bath"&&pk!="hm"))return;
   const l=bathLeft(+e.dataset.h);if(l<=0)showPanel();else e.textContent=hms(l);
 }

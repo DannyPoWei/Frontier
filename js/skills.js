@@ -7,7 +7,7 @@ const sumP=q=>Object.values(q).reduce((a,v)=>a+(v>=1?.1:v),0);
 const CSP={};for(const c in CS)CSP[c]={a:Math.max(3,Math.round(CS[c][1].c*.6)),p:(ADV[c]?5:2)+Math.round(sumP(CS[c][3])*10)};
 const clsOf=k=>Object.keys(CS).find(c=>CS[c][0]==k);
 const skCost=k=>SKC[k]!=null?SKC[k]:CSP[clsOf(k)].a;
-const spc=b=>Math.max(1,Math.round(b*(1-Math.min(me.at.ins,25)*.016))); // 悟性越高，SP 消耗越少（最多 -40%）
+const spc=b=>Math.max(1,Math.round(b)); // SP 消耗（悟性已移除，保留函式讓呼叫處不用改）
 const reqOk=k=>{const a=ADV[k];return !a?me.lv>=5:me.lv>=a.lv&&a.from.every(c=>me.cl.includes(c))&&Object.entries(a.at).every(([x,v])=>me.at[x]>=v)};
 const pc=v=>Math.round(v*100),PN={pa:"物攻",ma:"魔攻",hb:"HP",mq:"MP",df:"物理減傷",md:"魔法減傷",ht:"命中",ag:"時間條速度",cr:"暴擊率",dr:"吸血",hr:"每次行動回HP",ex:"經驗",dp:"掉寶率",ev:"閃避",fs:"初始時間條",hl:"治療量"};
 const psd=q=>Object.entries(q).map(([k,v])=>k=="rg"?`每次行動回MP+${v}`:`${PN[k]}+${pc(v)}%`).join("、");

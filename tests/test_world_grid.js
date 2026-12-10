@@ -31,7 +31,7 @@ ok(true,"四座聖城出生點都能走到所有 NPC");
 // 怪物等級：離聖城越遠越強；聖城旁 1～3 級
 ok(T.lvBase(T.cid(6,4))==1&&T.lvBase(T.cid(10,4))>=T.BOSS["火"].lv-5,"聖城旁怪物 Lv1 起；BOSS 格怪物等級接近 BOSS");
 // 移動：往右走出場景邊緣 → 進入相鄰格
-T.begin({n:"測試",r:"人類",c:"戰士",lv:3,ap:0,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,cha:5,wil:5,ins:5},sk:["防禦"],ep:100,bag:{},v:3,m:T.cid(6,4),x:(W-2)*TS,y:(H/2)*TS,hp:0,g:100});
+T.begin({n:"測試",r:"人類",c:"戰士",lv:3,ap:0,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,luk:5},sk:["防禦"],ep:100,bag:{},v:4,m:T.cid(6,4),x:(W-2)*TS,y:(H/2)*TS,hp:0,g:100});
 const me=T.me,m0=me.m;T.K.d=1;for(let i=0;i<80&&me.m==m0;i++)T.update(.05);T.K.d=0;
 ok(me.m==T.cid(7,4)&&me.x<4*TS,"向東走到地圖邊緣自動進入東邊的格（現在在 "+me.m+"，x="+Math.round(me.x)+"）");
 // 世界邊界擋住
@@ -41,7 +41,7 @@ ok(me.m==T.cid(0,4)&&me.x>=2,"世界最西緣不能再往外走");
 T.warp(T.cid(0,0),24*TS,18*TS);T.update(.016);ok(T.onBoat,"走進海洋變成小船");
 T.warp(T.cid(6,4),24*TS,10*TS);T.update(.016);ok(!T.onBoat,"陸地上不是小船");
 // 背包格數
-const base={n:"測試",r:"人類",c:"戰士",lv:3,ap:0,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,cha:5,wil:5,ins:5},sk:["防禦"],ep:100,bag:{},v:3,m:T.cid(6,4),x:24*TS,y:10*TS,hp:0,g:100};
+const base={n:"測試",r:"人類",c:"戰士",lv:3,ap:0,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,luk:5},sk:["防禦"],ep:100,bag:{},v:4,m:T.cid(6,4),x:24*TS,y:10*TS,hp:0,g:100};
 T.begin({...base});ok(T.bagCap()==30,"初期背包 30 格");
 const tiers={1:Object.keys(T.CLS).filter(c=>!T.ADV[c]),2:Object.keys(T.ADV).filter(c=>T.ADV[c].from.length==1),3:Object.keys(T.ADV).filter(c=>T.ADV[c].from.length>1)};
 console.log("  一轉",tiers[1].length,"二轉",tiers[2].length,"最終",tiers[3].length);

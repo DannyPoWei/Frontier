@@ -16,7 +16,7 @@ async def main():
   async with async_playwright() as p:
     b=await launch(p);ctx=await b.new_context(viewport={"width":1100,"height":720});errs=[]
     A=await newpage(ctx,errs,URL);E=A.evaluate
-    ok(await A.inner_text("#uVer")=="v0.3.0" and await A.title()=="Frontier World","登入畫面顯示遊戲名稱與小字版本號 v0.3.0")
+    ok(await A.inner_text("#uVer")=="v0.4.0" and await A.title()=="Frontier World","登入畫面顯示遊戲名稱與小字版本號 v0.4.0")
     await reg(A,"探險家","風行者")
     ok(await E("me.m")==await E("cid(3,4)")and await E("SC().kind")=="town","風行者預設出生在嵐丘聖城（town）")
     ok(await E("npcsOf(SC()).map(n=>n.k).sort().join()")==await E("['bath','cls','forge','ench','gov','jobs','land','shop','skl','tele'].sort().join()"),"聖城有所有 NPC（含原有的商人／轉職／鍛造／賦魔／技能導師）")
@@ -91,6 +91,34 @@ async def main():
     ok(await E("document.querySelectorAll('.wmg .wmb').length")==4,"世界地圖：4 個 BOSS 巢穴標記")
     ok("座標 X" in await A.inner_text("#uPanel"),"世界地圖顯示目前座標");await A.screenshot(path=OUT+"/s_worldmap.png");await E("closeP()")
     ok(await E("getComputedStyle(document.querySelector('.wmme')||document.body).animationName")!="" ,"紅點有閃爍動畫") if False else None
+    # 八方向：同時按兩個方向鍵 → 斜向朝向與羅盤
+    await E("warp(cid(6,3),24*32,18*32);grace=99;me.hp=mhp()")
+    spot=lambda: E("(()=>{const s=SC();for(let y=8;y<H-14;y++)for(let x=8;x<W-14;x++){let f=1;for(let j=0;j<6&&f;j++)for(let i=0;i<6;i++)if(s.g[(y+j)*W+x+i]!=0){f=0;break}if(f){me.x=(x+3)*32+16;me.y=(y+3)*32+16;return 1}}return 0})()")
+    ok(await spot(),"找到一塊空地測試斜走")
+    for ks,want,nm in [(("d","s"),4,"東南"),(("a","s"),5,"西南"),(("a","w"),6,"西北"),(("d","w"),7,"東北")]:
+        await spot()
+        for k in ks:await A.keyboard.down(k)
+        await A.wait_for_timeout(350)
+        got=await E("myDir");hd=await E("DIR8[Math.round(((hdg+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8]")
+        for k in ks:await A.keyboard.up(k)
+        ok(got==want and hd==nm,f"按 {'+'.join(ks)} → 朝向 {nm}：精靈方向 {got}，羅盤 {hd}")
+    # 開著世界地圖走路：座標與紅點即時更新
+    await E("warp(cid(6,3),24*32,18*32);grace=99");await spot();await E("showPanel('wm')");await A.wait_for_timeout(250)
+    p0=await A.inner_text("#wmpos");await A.keyboard.down("d");await A.wait_for_timeout(500);await A.keyboard.up("d");await A.wait_for_timeout(300)
+    p1=await A.inner_text("#wmpos");ok(p0!=p1,f"地圖開著走路，座標跟著變：{p0.split('（')[0]} → {p1.split('（')[0]}")
+    await E("warp(cid(6,3),(W-3)*32,18*32);grace=99");await E("(()=>{const s=SC();for(let y=6;y<H-6;y++){let f=1;for(let x=W-8;x<W;x++)if(s.g[y*W+x]!=0)f=0;if(f){me.x=(W-3)*32+16;me.y=y*32+16;break}}})()")
+    await A.keyboard.down("d");await A.wait_for_timeout(900);await A.keyboard.up("d");await A.wait_for_timeout(500)
+    cell=await E("me.m");dot=await E("document.querySelector('.wmme').parentElement.id");ok(cell==await E("cid(7,3)") and dot=="wc"+str(cell),f"地圖開著走到下一格：紅點跟著搬到 {dot}")
+    ok(await E("pk")=="wm" and "區塊 7,3" in await A.inner_text("#wmpos"),"換格後地圖面板仍開著，區塊座標已更新")
+    await E("closeP()")
+    # 裝備：款式、套裝、鍛造介面
+    await E("warp(cid(6,4),24*32,26*32)");await at(A,"forge");await E("me.ep=100;fg.s='w';fg.v=4;fg.e='水';fg.t=1;showPanel('forge')")
+    h=await A.inner_text("#uPanel");ok("款式" in h and "法杖" in h and "長弓" in h and "匕首" in h,"鍛造介面有「款式」選項（武器：長劍／戰斧／長弓／法杖／匕首）")
+    await at(A,"forge");await E("fg.s='n';showPanel('forge')");h=await A.inner_text("#uPanel");ok("賢者項鍊" in h or "生命項鍊" in h,"項鍊款式出現在鍛造介面")
+    await E("(()=>{me.bag={};me.gear=[];me.eq={};me.lv=30;for(const e of ['火','水']){for(const [s] of SLOTS)me.gear.push({s,e:e=='火'||s=='n'?'火':'水',t:2,v:s=='w'?3:0,en:[]})}})()")
+    await E("(()=>{const n=me.gear.length;for(let i=0;i<n;i++){const j=me.gear.findIndex(it=>!me.eq[it.s]);if(j<0)break;equip(j)}})()");await E("showPanel('bag')")
+    h=await A.inner_text("#uPanel");ok(await E("Object.keys(me.eq).length")==9 and "套裝加成" in h and "火系套裝" in h,"9 個部位都能穿，背包顯示套裝加成")
+    await A.screenshot(path=OUT+"/s_equip.png");await E("closeP()")
     # 重新整理後存檔還在
     await E("save();flush()");await A.wait_for_timeout(600)
     ok(not errs,f"沒有頁面 JS 錯誤：{errs}")

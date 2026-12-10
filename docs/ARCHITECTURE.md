@@ -19,19 +19,19 @@ README.md             上線檢查清單
 
 | 檔案 | 負責什麼 | 主要名稱 |
 |---|---|---|
-| `sprites.js` | 像素角色繪圖引擎與快取 | `SPR`、`spr()`、`drawSpr()`、`LOOK`（外觀樣式） |
+| `sprites.js` | 像素角色繪圖引擎與快取（8 個朝向） | `SPR`、`spr()`、`drawSpr()`、`LOOK`（外觀樣式）、`dir8(dx,dy)` |
 | `icons.js` | 像素圖示 | `IC`、`ico("名稱:#顏色")`、`ITICO`、`itI()`、`skIcon()` |
 | `config.js` | **Firebase 設定**、**遊戲名稱與版本 `GAME`**、常數、帳號模式判斷 | `CFG`、`GAME`、`TS/W/H`、`$()`、`db/auth`、`MODE`、`SV`、`now()`、`uid` |
 | `account.js` | 註冊／登入／登出、存檔上傳、單一連線鎖 | `acctRegister/Login`、`claimName`、`startSession`、`flush`、`logout` |
 | `data-world.js` | 屬性、種族、職業基礎、**BOSS**、怪物、隨機數 | `EL`、`RACE`、`CLS`、`SUP`、`ZONES`（四屬性怪物表）、`BOSS`、`BRESP`、`REC/OTH`、`eff()` |
 | `data-map.js` | **世界格網**（11×9）、四大聖城、BOSS 巢穴、海／河、場景產生、城鎮建築清單 | `WGW/WGH`、`CITIES`、`BOSSAT`、`SEAS`、`RIVERS`、`BLD`、`makeScene/scn/SC()`、`cellInfo`、`nearCity`、`cdis`、`cName`、`natSet/isCap` |
 | `data-skills.js` | **技能**、職業技能、進階職業、SP 價目、消耗品 | `SK`、`CS`、`ADV`、`SKC`、`ITEM`、`PAT` |
-| `data-items.js` | 裝備部位／階級、素材、掉落、附魔 | `SLOTS`、`TN`、`GB/GT`、`DROP`、`EN` |
-| `player.js` | 玩家狀態與數值公式 | `me`、`mhp/mmp`、`patk/matk/def/hitr/atbr/spd`、`LVAP/LVSP/need`、`gain()`、`upAt()`、`save()`、`say()` |
+| `data-items.js` | 裝備部位（9 個）／款式 `VR`／階級、套裝 `SETB`、素材、掉落、附魔 | `SLOTS`、`VR`、`PF`、`TN`、`GT`、`SETB`、`KW`、`DROP`、`EN` |
+| `player.js` | 玩家狀態與數值公式 | `me`、`mhp/mmp`、`patk/matk/def/mdef/hitr/atbr/critR/evaR/dpb/spd`、`LVAP/LVSP/need`、`gain()`、`upAt()`、`save()`、`say()` |
 | `skills.js` | 學技能、被動加成、SP 計價 | `pv()`、`skl()`、`CSP`、`spc()`、`learnSk/learnPs`、`reqOk()` |
 | `network.js` | 多人同步 | `listen()`、`initNet()`、`push()`、`txn()`、`addChat/sendChat/announce` |
 | `quests.js` | 冒險手札（任務）、稱號 | `QS`、`chkQ()`、`hint()`、`setTi()` |
-| `gear.js` | 裝備、鍛造、附魔、背包操作 | `addItem`、`has/use`、`rcp()`、`equip/unequip`、`forge()`、`ench()` |
+| `gear.js` | 裝備、款式／套裝計算、鍛造、附魔、背包操作 | `gst()`、`gv()`（含套裝）、`gn/gnm/gico`、`setN/setSt`、`addItem`、`has/use`、`rcp()`、`equip/unequip`、`forge()`（`fg.v` 款式）、`ench()` |
 | `npc.js` | 城內 NPC（依場景）、商店 | `NPCK`、`npcsOf(scene)`、`npcAt(k)`、`SHOP`、`shopSp()`（每日特價）、`buy/sell` |
 | `life.js` | **生活系統**：每日事件／工作、洗澡、自宅、傳送 | `GDAY()`、`EVT`、`JOBS`、`boardOf(cell)`、`doJob`、`takeBath`、`homeHrs()`、`buyHome/upHome/goHome`、`bLv(k)` |
 | `nation.js` | **國家（SLG）**：建國、建設、稅收、擴張 | `foundCheck/foundNation`、`myNat()`、`upBld`、`taxCollect`、`donate`、`expandNation`、`initNations()` |
@@ -51,7 +51,7 @@ README.md             上線檢查清單
 - **不同檔案不可有同名的頂層 `const/let`**（會直接報錯整個遊戲不啟動）。新增名稱前先 `grep -n "const 名稱\b" js/*.js`。
 - 每個檔案開頭有 `"use strict";`。
 - 新增檔案：放進正確位置，並在 `index.html` 加一行 `<script src="js/xxx.js?v=1"></script>`。
-- 發佈後瀏覽器可能快取舊檔：改完把 `index.html` 裡所有 `?v=N` 一起加 1（例如 `?v=3`）。
+- 發佈後瀏覽器可能快取舊檔：改完把 `index.html` 裡所有 `?v=N` 一起加 1（例如 `?v=4`）。
 
 ## 4. 核心全域狀態
 
@@ -75,9 +75,9 @@ README.md             上線檢查清單
 
 ## 6. 存檔格式與遷移
 
-`me.v` 是存檔版本（目前 **3**）。`start.js` 的 `begin()` 依版本做遷移：`!me.v`（自動習得原本已有的職業技能、補算 AP／SP）；`v<3`（舊的 4 張小地圖索引作廢 → 搬到種族對應的聖城、精力飲換成 30 G、補 `q/bt/home` 預設值）。**改存檔結構時**：版本號 +1，在 `begin()` 加對應遷移，不要改變舊欄位意義。
+`me.v` 是存檔版本（目前 **4**）。`start.js` 的 `begin()` 依版本做遷移：`!me.v`（自動習得原本已有的職業技能、補算 AP／SP）；`v<3`（舊的 4 張小地圖索引作廢 → 搬到種族對應的聖城、精力飲換成 30 G、補 `q/bt/home` 預設值）；`v<4`（屬性改版：魅力／毅力／悟性移除、新增幸運 → **所有配點歸還成 AP** 讓玩家重新分配，舊裝備沒有 `v`〈款式〉欄位時視為款式 0）。**改存檔結構時**：版本號 +1，在 `begin()` 加對應遷移，不要改變舊欄位意義。
 
-重要欄位：`lv ap sp`（等級與兩種點數）、`sk`（已學主動技能）、`ps`（已學被動的職業名）、`c`（目前職業）、`cl`（已有的職業清單）、`at`（屬性點）、`bag`（背包：名稱→數量；同材料同格疊加）、`gear`（裝備實體，各佔 1 格）、`m`（**世界格索引** `y*11+x`）、`x y`（該格內像素座標）、`xp`、`hp`、`ep`（精力）、`bt`（上次洗澡的伺服器毫秒）、`home`（`{c:格,l:1~6}`）、`jd`（今日工作次數）、`q`（生活任務計數）。
+重要欄位：`lv ap sp`（等級與兩種點數）、`sk`（已學主動技能）、`ps`（已學被動的職業名）、`c`（目前職業）、`cl`（已有的職業清單）、`at`（六項屬性：`str end agi rea wis luk`）、`bag`（背包：名稱→數量；同材料同格疊加）、`gear`（裝備實體，各佔 1 格）、`m`（**世界格索引** `y*11+x`）、`x y`（該格內像素座標）、`xp`、`hp`、`ep`（精力）、`bt`（上次洗澡的伺服器毫秒）、`home`（`{c:格,l:1~6}`）、`jd`（今日工作次數）、`q`（生活任務計數）。
 
 ## 7. 常見擴充怎麼做
 
@@ -97,6 +97,14 @@ README.md             上線檢查清單
 | 新增戰鬥指令／效果 | `battle.js` 的 `CMDS`（指令按鈕）、`bAct()`（玩家出招）、`foeHit()`（怪物對玩家傷害）、`mAct()`（怪物行動） |
 | 調整平衡 | `LVAP/LVSP/need()`（`player.js`）、`SKC/CSP/spc()`、`hitr()`、`BOSS`、`BRESP`；改完跑 `node tests/sim_boss.js` 看各等級勝率 |
 | 新增被動能力 | 在 `CS` 的被動加成中加入新鍵，並在讀取該數值的公式使用 `pv("鍵")` |
+
+## 7a. 屬性、傷害、裝備（v0.4.0）
+
+- **六項屬性**（`ATN`）：力量→物攻；耐力→物防（×0.8）與 HP（×2）；敏捷→時間條速度與閃避；反應→命中；智慧→魔攻、魔防、MP；幸運→暴擊（基礎 3%）與掉寶。公式都在 `player.js` 最上方，改平衡只動那幾行。高階職業的屬性門檻在 `data-skills.js` 的 `ADV`。
+- **傷害隨機**：`battle.js` 的 `DV`（預設 0.2）與 `rv()`，每一擊（玩家與怪物）乘上 0.8～1.2。
+- **八方向**：`dir8(dx,dy)` 回傳 0下 1上 2左 3右 4東南 5西南 6西北 7東北；斜向精靈是由正面／背面圖把頭與上半身朝行進方向偏 1～2 像素合成（`sprites.js` 的 `render()`）。其他玩家的方向由位置變化推算，不經過網路。
+- **裝備**：9 個部位 × 4 個系列 × 每部位 3～6 款（`VR`：款式名、基礎數值、圖示）。裝備存成 `{s,e,t,v,en}`（部位、系列、品階、款式、賦魔）。名稱＝品階＋（款式 0 用 `NM` 專屬名，其餘用 `PF` 前綴＋款式名）。**套裝**：同系列穿 3／5／7 件追加 `SETB` 的加成，由 `gv()` 統一計入，所有公式自動吃到。新增款式只要在 `VR` 加一行（圖示必須是 `icons.js` 內有的名稱）。
+- **主題色**：UI 色票集中在 `css/style.css`（藍色面板、橘色主要按鈕），場景地面色在 `data-world.js` 的 `ZONES`（`c/c2/dc`）與 `data-map.js`（城鎮、海）。
 
 ## 7b. 世界與生活系統（Frontier World 新增）
 
@@ -126,7 +134,8 @@ bash tests/run_all.sh        # 全部跑完，最後印「全部通過」或「�
 | `smoke_render.js` | Node 內載入全部模組、繪製所有精靈（約 3500 影格）、地圖與戰鬥畫面不報錯 |
 | `smoke_boss.js` | 引擎層面：升級、技能學習、戰鬥、BOSS 流程、所有面板渲染 |
 | `test_world_grid.js` | 世界格網：99 格產生、四聖城與 NPC、BOSS 巢穴、河流接縫、跨格移動、小船、背包容量規則、洗澡間隔、每日工作表、建國檢查 |
-| `test_life.py` | 瀏覽器：登入版本號、所有 NPC 面板、EP 不回復、工作 2 次／日、洗澡 24 小時、自宅 Lv 與間隔、傳送回家、死亡回自宅、背包滿掉落、鍵盤跨格＋羅盤、小船、世界地圖標記 |
+| `test_life.py` | 瀏覽器：登入版本號、斜走四個方向（精靈＋羅盤）、開著地圖走路座標與紅點即時更新、鍛造款式介面、9 部位穿滿與套裝顯示、所有 NPC 面板、EP 不回復、工作 2 次／日、洗澡 24 小時、自宅 Lv 與間隔、傳送回家、死亡回自宅、背包滿掉落、鍵盤跨格＋羅盤、小船、世界地圖標記 |
+| `test_stats.js` | 傷害隨機範圍、八方向對應、六項屬性公式、34 種款式皆有名稱與數值、套裝累積、鍛造款式 |
 | `test_defense_floor.js` | 防禦不會把傷害壓到原始傷害 35% 以下 |
 | `test_levels.py` | 瀏覽器：Lv1 起始、升級 +3 AP/SP、學技能（距離／職業／SP）、命中率、舊存檔遷移、聊天淡出 |
 | `test_multiplayer.py` | 兩個瀏覽器分頁：註冊登入、雲端存檔、互相看見移動、BOSS 共用血量與獎勵、單一連線踢線（簡易／正式／單機三模式） |

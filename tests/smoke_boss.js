@@ -14,7 +14,7 @@ global.crypto={subtle:null};
 (0,eval)(js+`;globalThis.T={begin,update,draw,engage,tick,K,hud,bAct,warp,BOSS,BOSSAT,CITIES,cid,scn,SPAWN,REC,rcp,forge,fg,showPanel,chkQ,gn,gst,hint,qsH,forgeH,mhp,patk,matk,eff,mAct,bFinish,bEnd,sk:SK,get me(){return me},get bt(){return bt},set grace(v){grace=v},get askOn(){return askOn},goBoss,addItem,bossHit,flush,syncTxt,QS,OTH,save};`);
 const T=globalThis.T;
 const ok=(c,m)=>{if(!c){console.error("FAIL:",m);process.exitCode=1}else console.log("ok  ",m)};
-T.begin({n:"測試",r:"人類",c:"戰士",lv:12,ap:3,xp:0,at:{str:16,end:14,agi:10,rea:12,wis:5,cha:5,wil:8,ins:5},sk:["防禦","強擊"],ep:100,bag:{回復藥:20,魔力藥:5},v:3,m:51,x:24*32+16,y:22*32+16,hp:0,g:1000});
+T.begin({n:"測試",r:"人類",c:"戰士",lv:12,ap:3,xp:0,at:{str:16,end:14,agi:10,rea:12,wis:5,luk:5},sk:["防禦","強擊"],ep:100,bag:{回復藥:20,魔力藥:5},v:4,m:51,x:24*32+16,y:22*32+16,hp:0,g:1000});
 const me=T.me;
 ok(me.q&&me.bk&&me.qd&&Array.isArray(me.tl),"新欄位已初始化");
 for(const[ci,e]of Object.entries(T.BOSSAT)){const m=T.scn(+ci),b=m.mons[m.bi];ok(b&&b.boss&&b.nm==T.BOSS[e].n,`${e}系 BOSS 格 ${ci}：${b&&b.nm}`);ok(m.mons.filter(x=>x.rare).length==2,`${e}系 BOSS 格有 2 隻稀有怪`);

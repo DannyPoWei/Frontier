@@ -9,7 +9,7 @@ global.addEventListener=()=>{};global.requestAnimationFrame=()=>{};global.perfor
 const timers=[];global.setInterval=(f)=>{timers.push(f);return timers.length};global.clearInterval=()=>{};
 (0,eval)(js+`;globalThis.T={begin,update,draw,engage,tick,bSpr,spr,drawSpr,npcsOf,me:()=>me,bt:()=>bt,K,ply,SPR,hud,openBattle,bAct,warp,cid,SPAWN,scn,cellInfo,NCELL,SC,CITIES,CITYAT,BLD};`);
 const T=globalThis.T;
-T.begin({n:"測試",r:"風行者",c:"魔法師",lv:3,ap:3,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,cha:5,wil:5,ins:5},sk:["防禦"],ep:100,bag:{},v:3,m:51,x:24*32+16,y:22*32+16,hp:0});
+T.begin({n:"測試",r:"風行者",c:"魔法師",lv:3,ap:3,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,luk:5},sk:["防禦"],ep:100,bag:{},v:4,m:51,x:24*32+16,y:22*32+16,hp:0});
 const me=T.me();
 // 城內：移動並畫
 T.K.d=1;for(let i=0;i<10;i++){T.update(.016);T.draw(1000+i*16)}

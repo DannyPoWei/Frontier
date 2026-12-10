@@ -63,7 +63,7 @@ function update(dt){
     if(d<30){engage(i);break}
   }
   me.hp=Math.min(mhp(),me.hp+dt*(town?6:(SUP.includes(me.c)?2:.6)));me.mp=Math.min(mmp(),me.mp+dt*.5); // EP 不會自然恢復，只能洗澡（見 life.js）
-  {const ex=me.x-ox,ey=me.y-oy,m1=Math.abs(ex)+Math.abs(ey);if(m1>.05&&m1<30){myDir=Math.abs(ex)>Math.abs(ey)?(ex<0?2:3):(ey<0?1:0);myMv=performance.now();const a=Math.atan2(ey,ex);let d=a-hdg;d=Math.atan2(Math.sin(d),Math.cos(d));hdg+=d*.35}}
+  {const ex=me.x-ox,ey=me.y-oy,m1=Math.abs(ex)+Math.abs(ey);if(m1>.05&&m1<30){myDir=dir8(ex,ey);myMv=performance.now();const a=Math.atan2(ey,ex);let d=a-hdg;d=Math.atan2(Math.sin(d),Math.cos(d));hdg+=d*.35}}
   push();
   const t=performance.now();if(t-lastSave>5000){lastSave=t;save(1)}
 }
