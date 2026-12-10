@@ -26,7 +26,7 @@ function bagP(){
 }
 /* ----- 角色：屬性／技能 ----- */
 function attrH(){
-  let b=`<div class="lvb"><b style="font-size:16px">Lv ${me.lv}</b>　${me.r}・${me.c}${me.ti?`　<span style="color:#ffd76a">「${me.ti}」</span>`:""}${pgb(me.xp/need())}<small class="dim">經驗值 ${me.xp} / ${need()}</small></div>`;
+  let b=`<div class="lvb"><b style="font-size:16px">Lv ${me.lv}</b>　${me.r}・${me.c}・${rankN()}${me.ti?`　<span style="color:#ffd76a">「${me.ti}」</span>`:""}${pgb(me.xp/need())}<small class="dim">經驗值 ${me.xp} / ${need()}</small></div>`;
   if(PT.at=="at")b+=stats()+`<div class="chips" style="margin-top:5px">${chip("命中率（對同級）",pc(hitr({lv:me.lv}))+"%")}${chip("時間條速度",atbr().toFixed(2)+"/秒")}</div>`+sec(`屬性（1 AP = +1　每升一級 +${LVAP} AP）`)
     +ATN.map(([k,n,d])=>card(null,`<b>${n}</b><span class="val">${me.at[k]}</span>`,d,`<span class="bs"><button class="${me.ap?"bt2":""}" ${me.ap<1?"disabled":""} onclick="upAt('${k}')">+1</button><button ${me.ap<5?"disabled":""} onclick="upAt('${k}',5)">+5</button></span>`)).join("");
   else b+=sec("主動技能")+(skl().map(k=>card(skIcon(k),`<b>${k}</b><span class="tag a">主動</span>`,skd(k),"","learned")).join("")||none("還沒有學會任何技能"))

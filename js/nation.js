@@ -2,7 +2,7 @@
 /* ===== nation.js：國家（SLG）：建國、領地、建築升級、國庫與稅收、擴張 =====
    國家資料存在 Firebase：nations/{id} = {n 名稱, o 君主uid, on 君主名, cap 首都格, cs "格,格,…", b {shop,forge,ench,jobs 等級}, tr 國庫, t 建立時間, tc 上次領稅日}
    cellmap/{格} = 國家 id（先搶佔格再建立國家，避免兩個人同時佔同一格）。系統城只佔 1 格，玩家國家至少 5 格（最多 12 格）。 */
-const NMIN=5,NMAX=12,NFOUND={g:3000,ep:30},NEXP={g:800,ep:15},NUP=["shop","forge","ench","jobs"],NUPN={shop:"道具商店",forge:"鍛造所",ench:"賦魔所",jobs:"工作所"},NUPD={shop:"買價 −3%／收購價 +4%（每級）",forge:"鍛造 EP −1（每級）",ench:"賦魔金幣 −6%（每級）",jobs:"工作薪水 +5%（每級）"};
+const NMIN=5,NMAX=12,NFOUND={g:3000,ep:30},NEXP={g:800,ep:15},NUP=["shop","forge","ench","jobs","trn","gld"],NUPN={shop:"道具商店",forge:"鍛造所",ench:"賦魔所",jobs:"工作所",trn:"訓練場",gld:"冒險者公會"},NUPD={shop:"買價 −3%／收購價 +4%（每級）",forge:"鍛造 EP −1（每級）",ench:"賦魔金幣 −6%（每級）",jobs:"工作薪水 +5%（每級）",trn:"訓練獲得的經驗 +15%（每級）",gld:"委託報酬與功勳 +10%（每級）"};
 const NLVMAX=5,nUpCost=l=>({g:500*l,ep:10*l});
 function initNations(){if(!db)return;db.ref(ROOT+"/nations").on("value",s=>{natSet(s.val());if(me&&(pk=="gov"||pk=="wm"||pk=="land"))showPanel()})}
 const nt=()=>{const s=SC();return s.nid?NAT[s.nid]:null};                   // 目前所在城市的國家（聖城為 null）
@@ -27,7 +27,7 @@ async function foundNation(name,sel){
   if(me.g<NFOUND.g)return say(`金幣不足（建國需要 ${NFOUND.g} G）`);if(!epOk(NFOUND.ep,"建國"))return;
   const id=rid(),cs=[...sel],got=[];
   for(const c of cs){if(await claim(c,id))got.push(c);else{for(const x of got)db.ref(`${ROOT}/cellmap/${x}`).remove();return say(`${cName(c)} 剛剛被別人佔領了，建國失敗`)}}
-  const o={n:name,o:uid,on:me.n,cap:me.m,cs:cs.join(","),b:{shop:1,forge:1,ench:1,jobs:1},tr:0,t:Date.now(),tc:GDAY()};
+  const o={n:name,o:uid,on:me.n,cap:me.m,cs:cs.join(","),b:{shop:1,forge:1,ench:1,jobs:1,trn:1,gld:1},tr:0,t:Date.now(),tc:GDAY()};
   try{await db.ref(`${ROOT}/nations/${id}`).set(o)}catch(e){for(const x of got)db.ref(`${ROOT}/cellmap/${x}`).remove();return say("建國失敗："+(e.message||e))}
   me.g-=NFOUND.g;me.ep-=NFOUND.ep;me.q.n=1;wmMode=null;wmSet=new Set();save();announce(`${me.n} 建立了新國家「${name}」，領土 ${cs.length} 格！`);say(`🏰 建國成功：${name}`);natSet({...NAT,[id]:o});showPanel();
 }
@@ -40,13 +40,13 @@ function upBld(k){
 }
 function taxCollect(){
   const id=SC().nid;if(!isRuler()||!npcAt("gov"))return;
-  txn(`nations/${id}`,cur=>{if(!cur)return;const days=Math.min(7,GDAY()-(cur.tc||GDAY()));const n=ncells(cur).length-1;if(days<1||n<1)return;cur.tr=(cur.tr||0)+days*40*n;cur.tc=GDAY();return cur},v=>{say("已收取領地稅收");if(pk)showPanel()},()=>say("今天已經領過稅了（每天每塊領地 40 G，最多累積 7 天）"));
+  txn(`nations/${id}`,cur=>{if(!cur)return;const days=Math.min(7,GDAY()-(cur.tc||GDAY()));const n=ncells(cur).length-1;if(days<1||n<1)return;cur.tr=(cur.tr||0)+days*(40+5*(natLv(cur)-1))*n;cur.tc=GDAY();return cur},v=>{say("已收取領地稅收");if(pk)showPanel()},()=>say("今天已經領過稅了（每天每塊領地 40 G＋國家等級加成，最多累積 7 天）"));
 }
 function donate(g){
   const id=SC().nid;if(!id||!npcAt("gov")||me.g<g)return say(me.g<g?"金幣不足":"");
-  txn(`nations/${id}/tr`,v=>(v||0)+g,()=>{me.g-=g;save();say(`捐獻 ${g} G，國家感謝你！`)});
+  txn(`nations/${id}/tr`,v=>(v||0)+g,()=>{me.g-=g;addMerit(Math.max(1,g/100|0));save();say(`捐獻 ${g} G，國家感謝你！（功勳 +${Math.max(1,g/100|0)}）`)});
 }
-const taxPending=n=>{const d=Math.min(7,Math.max(0,GDAY()-(n.tc||GDAY())));return d*40*Math.max(0,ncells(n).length-1)};
+const taxPending=n=>{const d=Math.min(7,Math.max(0,GDAY()-(n.tc||GDAY())));return d*(40+5*(natLv(n)-1))*Math.max(0,ncells(n).length-1)};
 async function expandNation(c){
   const id=myNat();if(!id)return;const n=NAT[id];
   if(ncells(n).length>=NMAX)return say(`領地已達上限 ${NMAX} 格`);

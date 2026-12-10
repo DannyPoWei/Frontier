@@ -5,8 +5,8 @@ const {W,H,TS}=T;
 ok(T.NCELL==99&&T.WGW==11&&T.WGH==9,"世界 11×9 = 99 格");
 ok(T.CITIES.length==4&&new Set(T.CITIES.map(c=>c.i)).size==4,"四座聖城，各佔 1 格");
 ok(T.CITIES.every(c=>T.cellKind(c.i)=="city"&&T.scn(c.i).kind=="town"),"聖城場景都是城鎮");
-const need=["shop","cls","forge","ench","skl","bath","jobs","tele","land","gov"];
-ok(need.every(k=>T.BLD.some(b=>b.k==k)),"城鎮配置含所有 NPC：道具商人／轉職導師／鍛造師／賦魔師／技能導師＋浴場／工作／傳送／地產／政廳");
+const need=["shop","cls","forge","ench","skl","bath","jobs","tele","land","gov","gld","trn"];
+ok(need.every(k=>T.BLD.some(b=>b.k==k)),"城鎮配置含所有 NPC：道具商人／轉職導師／鍛造師／賦魔師／技能導師＋浴場／工作／傳送／地產／政廳／公會／訓練場");
 ok(Object.keys(T.BOSSAT).length==4&&Object.entries(T.BOSSAT).every(([i,e])=>T.scn(+i).bi>=0&&T.scn(+i).e==e),"四個 BOSS 格各有一隻 BOSS");
 ok([...T.SEAS].every(i=>T.scn(i).kind=="sea"&&T.scn(i).mons.length==0),"海洋格沒有怪物");
 // 邊緣淨空：每格第 1、W-2 欄與第 1、H-2 列不能有障礙／建築，才能順利跨格

@@ -2,7 +2,7 @@
 /* ===== ui-world.js：世界相關選單：世界地圖、公共浴場、自宅、工作公告、傳送師、地產商、政廳（聖城／國家）；載入後登記進 PANELS ===== */
 /* ----- 世界地圖（M）：藍點＝聖城、閃爍紅點＝目前位置、閃爍房屋＝自宅、☠＝BOSS 巢穴、彩色格＝玩家國家 ----- */
 let wmMode=null,wmSet=new Set(),wmSel=null,wmName="";            // wmMode：null／"found"（選建國領地）／"expand"（選擴張的格）
-const ZC={水:"#58c2b0",火:"#e39a5a",地:"#cdb06a",風:"#7fd070"},natCol=id=>`hsl(${hsh(id)%360},58%,42%)`;
+const ZC={水:"#47958e",火:"#a8704a",地:"#948556",風:"#68a45a"},natCol=id=>`hsl(${hsh(id)%360},58%,42%)`;
 const wmClick=i=>{if(wmMode=="found"){if(i!=me.m){wmSet.has(i)?wmSet.delete(i):wmSet.add(i)}}else if(wmMode=="expand")return expandNation(i);else wmSel=i;showPanel()};
 const wmStart=m=>{wmMode=m;wmSet=new Set([me.m]);showPanel()},wmStop=()=>{wmMode=null;wmSet=new Set();showPanel()};
 const wmPos=()=>{const[gx,gy]=gpos();return `目前座標 <b>X ${gx}　Y ${gy}</b>（區塊 ${cxo(me.m)},${cyo(me.m)}）　${cName(me.m)}${onBoat?" ⛵":""}`};
@@ -11,7 +11,7 @@ let wmM=-1; // 地圖面板上次畫的「目前所在格」；走到別格就�
 function wmH(){
   wmM=me.m;const sel=wmSel==null?me.m:wmSel,cells=[];
   for(let y=0;y<WGH;y++)for(let x=0;x<WGW;x++){
-    const i=cid(x,y),f=cellInfo(i);let bg=f.k=="sea"?"#3d8fd8":f.nid?natCol(f.nid):ZC[f.z]||"#444",inn="";
+    const i=cid(x,y),f=cellInfo(i);let bg=f.k=="sea"?"#2b6fb4":f.nid?natCol(f.nid):ZC[f.z]||"#444",inn="";
     const riv=RIVERS.includes(x)&&f.k!="sea"&&f.k!="city"?"background-image:linear-gradient(90deg,transparent 38%,#4aa3ff 38%,#4aa3ff 62%,transparent 62%);":"";
     if(f.k=="city")inn+=`<i class="wmc"></i>`;
     if(f.k=="boss")inn+=`<span class="wmb">☠</span>`;
@@ -23,7 +23,7 @@ function wmH(){
   const f=cellInfo(sel),n=f.nid?NAT[f.nid]:null,[gx,gy]=gpos();
   let d=`<div class="cd"><div class="m"><b>${f.n}</b>${f.z?`<span class="tag" style="background:${EL[f.z]}55">${f.z}屬性</span>`:""}<small>區塊 (${cxo(sel)},${cyo(sel)})　${sel==me.m?"你在這裡":`距離你 ${cdis(sel,me.m)} 格`}${f.lv?`　建議 Lv${f.lv}～${f.lv+2}`:""}</small>`
     +(f.k=="city"?`<small>系統城（1 格）：所有 NPC 都在城裡，不屬於任何玩家。</small>`:"")
-    +(n?`<small>君主 ${n.on}　領土 ${ncells(n).length} 格　國庫 ${n.tr||0} G</small>`:"")
+    +(n?`<small>君主 ${n.on}　國家 Lv${natLv(n)}　領土 ${ncells(n).length} 格　國庫 ${n.tr||0} G</small>`:"")
     +(f.k=="boss"?`<small>區域 BOSS 的巢穴，血量全服共用。</small>`:"")+(f.k=="sea"?`<small>海洋：走進去就會變成小船，沒有魔物。</small>`:"")
     +(me.home&&me.home.c==sel?`<small>★ 這裡有你的自宅（Lv${me.home.l}）</small>`:"")+`</div></div>`;
   let act="";
@@ -85,20 +85,40 @@ function govH(){
   const s=SC(),ev=cityEv(me.m),n=nt(),sps=shopSp();
   let b=`<div class="tip">今日活動【${ev.n}】${ev.d}<br>道具商人今日特價：<b>${sps}</b> 8 折</div>`;
   if(!n)return pnl("政廳","crown","",b+card("crown",`<b>${s.n}</b><span class="tag">${s.e}屬性</span>`,"四大聖城是系統城，只佔世界地圖 1 格，不屬於任何玩家。城裡有所有 NPC 與設施（等級固定 Lv2）。")
+    +sec("天下國力榜")+(natRank().slice(0,5).map((x,i)=>`<div class="rw en"><span>${i+1}. ${x.n.n}　<span class="dim">君主 ${x.n.on}</span></span><span>Lv${natLv(x.n)}　${x.p}</span></div>`).join("")||none("還沒有玩家建立國家"))
     +`<div class="tip" style="margin-top:8px">想要自己的國家？存到 ${NFOUND.g} G，走到野外打開世界地圖（M）就能建國——領地至少 ${NMIN} 格，首都有跟聖城一樣齊全的 NPC。</div>`,goldT());
   const ruler=isRuler(),cs=ncells(n);
-  b+=card("crown",`<b>${n.n}</b>`,`君主 ${n.on}　領土 ${cs.length} 格　首都 ${cName(n.cap)}`,"")
+  b+=card("crown",`<b>${n.n}</b><span class="tag">國家等級 Lv${natLv(n)}</span>`,`君主 ${n.on}　領土 ${cs.length} 格　國力 ${natPow(n)}　首都 ${cName(n.cap)}<br>等級加成：工作薪水 +${2*(natLv(n)-1)}%、領地稅 +${5*(natLv(n)-1)} G／格／天`,"")
     +card("coin",`<b>國庫 ${n.tr||0} G</b>`,"工作稅收與捐款都會進國庫，用來升級建築",`<span class="bs"><button ${me.g<100?"disabled":""} onclick="donate(100)">捐 100</button><button ${me.g<1000?"disabled":""} onclick="donate(1000)">捐 1000</button></span>`)
-    +sec("國家建築")+`<div class="dim" style="font-size:12px;margin-bottom:4px">聖城級設施（轉職所、技能學院、浴場、傳送陣、地產商）首都一建國就有；下面四項可以升級。</div>`
+    +sec("國家建築")+`<div class="dim" style="font-size:12px;margin-bottom:4px">聖城級設施（轉職所、技能學院、浴場、傳送陣、地產商）首都一建國就有；下面六項可以升級。</div>`
     +NUP.map(k=>{const l=bLv(k),c=nUpCost(l);return card("star",`<b>${NUPN[k]}</b><span class="tag">Lv${l}</span>`,`${NUPD[k]}${ruler&&l<NLVMAX?`　升級：國庫 ${c.g} G＋你的 ${c.ep} EP`:""}`,ruler?(l>=NLVMAX?`<span class="ok">已滿級</span>`:`<button class="bt2" ${(n.tr||0)<c.g||me.ep<Math.max(5,c.ep)?"disabled":""} onclick="upBld('${k}')">升級</button>`):"")}).join("");
   if(ruler){
     const pend=taxPending(n);
     b+=sec("君主事務")+card("coin",`<b>領地稅收</b>`,`每塊領地每天 40 G，最多累積 7 天。目前可領 ${pend} G`,`<button class="bt2" ${pend<1?"disabled":""} onclick="taxCollect()">領取</button>`)
       +card("map",`<b>擴張領地</b>`,`+1 格（需與領地相鄰）　國庫 ${NEXP.g} G＋${NEXP.ep} EP　${cs.length}/${NMAX} 格`,`<button class="bt2" ${cs.length>=NMAX||(n.tr||0)<NEXP.g?"disabled":""} onclick="wmStart('expand');openP('wm')">選擇</button>`);
   }
+  b+=sec("天下國力榜")+natRank().slice(0,5).map((x,i)=>`<div class="rw en"><span>${i+1}. ${x.n.n}${x.id==SC().nid?" ★":""}　<span class="dim">君主 ${x.n.on}</span></span><span>Lv${natLv(x.n)}　${x.p}</span></div>`).join("");
   return pnl("政廳・"+n.n,"crown","",b,goldT());
 }
-Object.assign(PANELS,{wm:wmH,bath:bathH,hm:hmH,jobs:jobsH,tele:teleH,land:landH,gov:govH});
+/* ----- 冒險者公會：每日委託、功勳與爵位 ----- */
+function gldH(){
+  const ci=me.m,bs=bountyOf(ci),ri=rankI(),nx=RANKS[ri+1],mr=me.mr||0,mul=btyMul();
+  const b=`<div class="tip"><b>${rankN()}</b>　功勳 ${mr}${nx?` / ${nx[0]}（下一階：${nx[1]}）`:"（最高爵位）"}${nx?pgb((mr-RANKS[ri][0])/(nx[0]-RANKS[ri][0])):""}爵位加成：商店買價 −${2*ri}%、經驗 +${ri}%。公會 Lv${bLv("gld")}：委託報酬與功勳 +${Math.round((mul-1)*100)}%。${SC().nid?`在 ${nt().n} 完成委託，國庫也會得到報酬的一半。`:""}</div>`
+   +sec("今日委託（每種每天一次；進度從今天 0 點起算）")
+   +bs.map(x=>{const have=Math.min(x.n,Math.max(0,btyHave(x))),dn=btyDone(ci,x.id),ok=have>=x.n&&!dn,g=Math.round(x.g*mul),m=Math.round(x.m*mul);
+      return card(x.t=="k"?"sword":x.t=="g"?"leaf":"scroll",`<b>${x.d}</b>`,`進度 ${have}/${x.n}　報酬 ${g} G＋功勳 ${m}${x.t=="d"?"（會扣除繳交的素材）":""}`,dn?`<span class="ok">已完成</span>`:`<button class="bt2" ${ok?"":"disabled"} onclick="claimBty('${x.id}')">領取</button>`,dn?"off":"")}).join("")
+   +sec("爵位一覽")+`<div class="dim" style="font-size:12px;line-height:1.8">`+RANKS.map(([m,n],i)=>`<span style="${i==ri?"color:#ffd76a;font-weight:700":""}">${n}（${m}）</span>`).join("　")+`</div>`
+   +`<div class="dim" style="font-size:12px;margin-top:6px">功勳來源：委託、城市工作（+1）、討伐 BOSS（+25）、捐款給國家、探索寶箱。</div>`;
+  return pnl("冒險者公會","scroll","",b,goldT());
+}
+/* ----- 訓練場：EP 換經驗 ----- */
+function trnH(){
+  const left=trnLeft(),x=trnXp(),ok=left>0&&me.ep>=Math.max(5,TRN.ep);
+  return pnl("訓練場","sword","",`<div class="tip">在訓練官的指導下鍛鍊，花 EP 換取經驗值。每次 EP −${TRN.ep}，經驗值 +${x}（升級所需的 ${Math.round(TRN.pct*100)}%，訓練場每級 +15%）。每天最多 ${TRN.max} 次。訓練場 Lv${bLv("trn")}。</div>`
+    +card("sword",`<b>基礎訓練</b>`,`今日剩餘 ${left}/${TRN.max} 次　目前 EP ${Math.floor(me.ep)}`,`<button class="bt2" ${ok?"":"disabled"} onclick="doTrain()">訓練</button>`,left<=0?"off":"")
+    +(me.ep<Math.max(5,TRN.ep)?`<div class="warn">精力不足，去洗澡恢復 EP。</div>`:""),goldT()+`<span class="gd">EP ${Math.floor(me.ep)}</span>`);
+}
+Object.assign(PANELS,{gld:gldH,trn:trnH,wm:wmH,bath:bathH,hm:hmH,jobs:jobsH,tele:teleH,land:landH,gov:govH});
 /* 倒數：只更新文字，不重畫面板（重畫會吃掉正在按的按鈕）；倒數到 0 才重畫 */
 function tickPanel(){
   if(pk=="wm"){ // 開著世界地圖走路：座標每次都更新；走到別的格，紅點跟著移動

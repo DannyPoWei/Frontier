@@ -7,7 +7,7 @@ function gather(i){
   const m=SC(),r=m.res[i],mt=m.mat[r.mi];
   if(!epOk(3,"採集")){tgt=null;return}
   if(!canTake(mt[0])){say(`🎒 背包已滿（${bagUsed()}/${bagCap()}），無法拾取 ${mt[0]}`);tgt=null;return}
-  txn(`res/${me.m}/${i}`,cur=>cur&&now()-cur.t<=30000?undefined:{t:SV},()=>{me.ep-=3;const n=1+(Math.random()<.4?1:0);me.q.g++;addItem(mt[0],n);flt(r.x,r.y-14,`+${n} ${mt[0]}`,"#9fffb0");tgt=null});
+  txn(`res/${me.m}/${i}`,cur=>cur&&now()-cur.t<=30000?undefined:{t:SV},()=>{me.ep-=3;const n=1+(Math.random()<.4?1:0);me.q.g++;if(addItem(mt[0],n))dcAdd("g",mt[0],n);flt(r.x,r.y-14,`+${n} ${mt[0]}`,"#9fffb0");tgt=null});
 }
 let askOn=-1;
 function askBoss(i){
@@ -45,13 +45,16 @@ function update(dt){
     let px,py,reach;
     if(tgt.k=="m"){const mm=m.mons[tgt.i],r=REC[`mon/${me.m}/${tgt.i}`];if(!mm||eff(mm,r)<=0||locked(r))tgt=null;else{[px,py]=mp(mm,T);reach=0}}
     else if(tgt.k=="n"){px=tgt.n.x*TS+16;py=tgt.n.y*TS+16;reach=60}
+    else if(tgt.k=="x"){const ch=m.chests&&m.chests[tgt.i];if(!ch||chOpen(me.m,tgt.i))tgt=null;else{px=ch.x;py=ch.y;reach=30}}
     else{if(!m.res[tgt.i]||!rAvail(tgt.i))tgt=null;else{const r=m.res[tgt.i];px=r.x;py=r.y;reach=40}}
     if(tgt){
       if(Math.hypot(px-me.x,py-me.y)>reach*.9)step(px,py,dt);
       else if(tgt.k=="n"){const k=tgt.n.k;tgt=null;pk=null;showPanel(k)}
+      else if(tgt.k=="x"){openChest(tgt.i);tgt=null}
       else if(cd<=0&&tgt.k=="r"){cd=.8;gather(tgt.i)}
     }
   }else if(dest){if(Math.hypot(dest.x-me.x,dest.y-me.y)<5)dest=null;else step(dest.x,dest.y,dt)}
+  if(m.chests&&!bt&&!onBoat)for(let i=0;i<m.chests.length;i++)if(!chOpen(me.m,i)&&Math.hypot(m.chests[i].x-me.x,m.chests[i].y-me.y)<34)openChest(i); // 走近寶箱就會打開
   crossEdge();onBoat=tile(me.x,me.y)==3;if(onBoat&&!me.q.s)me.q.s=1;
   // 碰到怪物 → 切換到戰鬥畫面（BOSS：靠近會先詢問）。在水上（小船）不會遇敵
   if(askOn>=0){const bm=m.mons[askOn],[p,q]=bm?mp(bm,T):[1e9,1e9];if(!bm||bt||onBoat||Math.hypot(p-me.x,q-me.y)>150)noBoss(false)}

@@ -89,7 +89,7 @@ function begin(d){
   }
   me.sp=me.sp||0;me.ps=me.ps||[];me.ap=me.ap||0;me.eq=me.eq||{};me.gear=Array.isArray(me.gear)?me.gear:Object.values(me.gear||{});me.gear.forEach(it=>it.en=it.en||[]);Object.values(me.eq).forEach(it=>it.en=it.en||[]);
   if(me.g==null)me.g=100;me.bag=me.bag||{};me.hp=me.hp>0?Math.min(me.hp,mhp()):mhp();if(me.mp==null)me.mp=mmp();if(!me.at)me.at=baseAt(me.r);me.sk=me.sk||[];if(me.ep==null)me.ep=MEP;
-  me.q=Object.assign({k:0,g:0,f:0,e:0,r:0,w:0,b:0,s:0,t:0,n:0},me.q);me.bt=me.bt||0;me.home=me.home||null;
+  me.q=Object.assign({k:0,g:0,f:0,e:0,r:0,w:0,b:0,s:0,t:0,n:0,bo:0,tr:0,cx:0},me.q);me.mr=me.mr||0;me.bt=me.bt||0;me.home=me.home||null;
   if(!(me.m>=0&&me.m<NCELL))me.m=CITIES[1].i;
   if(blocked(me.x,me.y)){const s=SC();if(s.kind=='town'){me.x=SPAWN[0];me.y=SPAWN[1]}else{let ok=0;for(let r=1;r<12&&!ok;r++)for(let a=0;a<16&&!ok;a++){const x=me.x+Math.cos(a*.39)*r*TS,y=me.y+Math.sin(a*.39)*r*TS;if(!blocked(x,y)){me.x=x;me.y=y;ok=1}}if(!ok){me.x=W/2*TS;me.y=H/2*TS}}}
   me.qd=me.qd||{};me.bk=me.bk||{};me.tl=me.tl||[];me.ti=me.ti||"";

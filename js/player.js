@@ -44,7 +44,7 @@ function addItem(n,k=1,quiet){if(!canTake(n)){if(!quiet)say(fullMsg(n));return f
 function addGear(it,quiet){if(bagUsed()>=bagCap()){if(!quiet)say(fullMsg(gn(it)));return false}me.gear.push(it);return true}
 /* ===== EP：只在建設、工作、生產（採集）、製造時消耗，不會自然恢復，只能靠洗澡補滿（見 life.js）；EP 不足 5 時什麼都不能做 ===== */
 const epOk=(c,w)=>{if(me.ep<Math.max(5,c)){say(`精力不足（需要 EP ${Math.max(5,c)}）${w?"，無法"+w:""}。洗個澡可以恢復`);return false}return true};
-function gain(x){me.xp+=Math.round(x*(1+pv("ex")+gv("ex")));let up=0;while(me.xp>=need()){me.xp-=need();me.lv++;me.ap+=LVAP;me.sp+=LVSP;up++}if(up){me.hp=mhp();me.mp=mmp();say(`⬆ 升級！Lv ${me.lv}　AP +${LVAP*up}　SP +${LVSP*up}`);save()}}
+function gain(x){me.xp+=Math.round(x*(1+pv("ex")+gv("ex")+rankExp()));let up=0;while(me.xp>=need()){me.xp-=need();me.lv++;me.ap+=LVAP;me.sp+=LVSP;up++}if(up){me.hp=mhp();me.mp=mmp();say(`⬆ 升級！Lv ${me.lv}　AP +${LVAP*up}　SP +${LVSP*up}`);save()}}
 const lvLog=lv0=>{if(me.lv>lv0)blog(`⬆ 升級！Lv ${me.lv}　AP +${LVAP*(me.lv-lv0)}　SP +${LVSP*(me.lv-lv0)}`)};
 
 function upAt(k,n=1){n=Math.min(n,me.ap);if(n<1)return;me.ap-=n;me.at[k]+=n;me.hp=Math.min(me.hp,mhp());save();showPanel()}

@@ -7,7 +7,7 @@
 ```
 index.html            網頁骨架（HTML 標籤 + 依序載入 css / js），沒有遊戲邏輯
 css/style.css         全部樣式（HUD、選單、戰鬥畫面、聊天、手機版）
-js/*.js               遊戲程式，23 個模組（見下表）
+js/*.js               遊戲程式，24 個模組（見下表）
 firebase-rules.json   貼到 Firebase Realtime Database 規則的內容
 characters.html       種族／職業外觀預覽頁（獨立）
 docs/ARCHITECTURE.md  本文件
@@ -35,11 +35,12 @@ README.md             上線檢查清單
 | `npc.js` | 城內 NPC（依場景）、商店 | `NPCK`、`npcsOf(scene)`、`npcAt(k)`、`SHOP`、`shopSp()`（每日特價）、`buy/sell` |
 | `life.js` | **生活系統**：每日事件／工作、洗澡、自宅、傳送 | `GDAY()`、`EVT`、`JOBS`、`boardOf(cell)`、`doJob`、`takeBath`、`homeHrs()`、`buyHome/upHome/goHome`、`bLv(k)` |
 | `nation.js` | **國家（SLG）**：建國、建設、稅收、擴張 | `foundCheck/foundNation`、`myNat()`、`upBld`、`taxCollect`、`donate`、`expandNation`、`initNations()` |
+| `guild.js` | **冒險循環**：公會每日委託、功勳與爵位、訓練場、探索寶箱、國力與國家等級 | `RANKS/rankI/addMerit`、`dcDay/dcAdd`（每日進度 `me.dc`）、`bountyOf/claimBty`、`doTrain`、`openChest`、`natPow/natLv/natRank` |
 | `battle.js` | 戰鬥（ATB）、BOSS 戰、結算 | `bt`、`engage()`、`tick()`、`bUpd()`、`bAct()`、`foeHit()`、`bossAct()`、`bFinish()` |
 | `world.js` | 自由行走、跨格切換、小船、採集、BOSS 詢問 | `update()`、`tile/blocked/mv()`、`crossEdge()`、`onBoat`、`hdg`（羅盤方向）、`gather()`、`askBoss/goBoss`、`warp(cell,x,y)`、`die()` |
 | `render.js` | 畫布繪製（地圖、角色、怪物、泡泡） | `draw()`、`ply()`、`drawBoss()` |
 | `ui.js` | UI 元件庫、角色／背包／商店等面板、HUD、羅盤 | `pnl/tbs/sec/chip/pgb/card`、`PANELS`、`PT`、`showPanel/closeP`、`hud()`、`drawCmp()` |
-| `ui-world.js` | 世界地圖、澡堂、自宅、工頭、傳送師、地產商、政務官面板 | `PANELS.wm/bath/hm/jobs/tele/land/gov`、`wmMode/wmSet/wmName`、`tickPanel()` |
+| `ui-world.js` | 世界地圖、澡堂、自宅、工頭、傳送師、地產商、政務官、公會、訓練場面板 | `PANELS.wm/bath/hm/jobs/tele/land/gov/gld/trn`、`wmMode/wmSet/wmName`、`tickPanel()` |
 | `input.js` | 滑鼠／觸控／鍵盤、聊天開關 | 畫布 pointerdown、快捷鍵 B/C/Q、Enter、Esc |
 | `start.js` | 登入／建立角色畫面（含版本號、出生聖城）、進入遊戲 | `begin()`（含舊存檔遷移）、Google 登入、`onAuthStateChanged`、`setCity` |
 | `main.js` | 啟動與主迴圈 | `applyMode()`、`requestAnimationFrame` 迴圈 |
@@ -106,6 +107,19 @@ README.md             上線檢查清單
 - **裝備**：9 個部位 × 4 個系列 × 每部位 3～6 款（`VR`：款式名、基礎數值、圖示）。裝備存成 `{s,e,t,v,en}`（部位、系列、品階、款式、賦魔）。名稱＝品階＋（款式 0 用 `NM` 專屬名，其餘用 `PF` 前綴＋款式名）。**套裝**：同系列穿 3／5／7 件追加 `SETB` 的加成，由 `gv()` 統一計入，所有公式自動吃到。新增款式只要在 `VR` 加一行（圖示必須是 `icons.js` 內有的名稱）。
 - **主題色**：UI 色票集中在 `css/style.css`（藍色面板、橘色主要按鈕），場景地面色在 `data-world.js` 的 `ZONES`（`c/c2/dc`）與 `data-map.js`（城鎮、海）。
 
+## 7c. 冒險 × 建國的循環（v0.5.0）
+
+```
+冒險（打怪／採集／寶箱）→ 公會委託（金幣＋功勳；在國家裡國庫 +50% 報酬）
+   → 國庫升級建築（訓練場／公會／工作所…）→ 國家等級↑（工作薪水、領地稅）→ 公會與訓練場更強 → 冒險更有效率
+```
+- **公會**（NPC `gld`）：每城每天 3 件委託（討伐／採集／繳交），`bountyOf(城市)` 以「日期＋城市」雜湊決定，全服相同。進度存在 `me.dc`（每天自動歸零：`k` 討伐數、`g` 採集數、`ku/gu` 已兌換量、`c` 已領、`t` 訓練次數、`o` 已開寶箱）。討伐在 `battle.js` 勝利時 `dcAdd("k",屬性)`，採集在 `world.js` 的 `gather()`。
+- **功勳與爵位**：`me.mr`（功勳）→ 8 階爵位 `RANKS`；每階商店買價 −2%、經驗 +1%（`rankDisc/rankExp`）。晉升時自動加入稱號。
+- **訓練場**（NPC `trn`）：8 EP → 經驗（升級所需的 5%，每級 +15%），每天 6 次，是 EP 的另一個去處。
+- **探索寶箱**：每個野外格 2 個（`makeScene` 的 `s.chests`），每人每天各開 1 次，走近自動打開；內容由 `hsh(日期,格,編號)` 決定（金幣／素材／藥水／功勳／少數精良裝備）。
+- **國家等級**：`natPow = 領地×20 + 建築等級總和×15 + 國庫/100`，`natLv = 1+⌊國力/120⌋`（上限 10）。每級：該國工作薪水 +2%、領地稅 +5 G/格/天。政廳顯示「天下國力榜」。國家建築可升級項目增為 6 個：道具商店、鍛造所、賦魔所、工作所、**訓練場**、**冒險者公會**（皆存在 `nations/{id}/b`，規則已涵蓋）。
+- 新增 NPC 的做法不變：`BLD` 加一筆 → `NPCK` → `PANELS` → `sprites.js` 的 `LOOK`。
+
 ## 7b. 世界與生活系統（Frontier World 新增）
 
 - **格網**：`WGW×WGH = 11×9`，每格是一個 48×36 圖塊的場景。走出邊緣 `crossEdge()` 自動切到鄰格並重新 `listen()`；世界邊緣有牆。座標顯示：`X = 格x*48+圖塊x`。
@@ -134,8 +148,8 @@ bash tests/run_all.sh        # 全部跑完，最後印「全部通過」或「�
 | `smoke_render.js` | Node 內載入全部模組、繪製所有精靈（約 3500 影格）、地圖與戰鬥畫面不報錯 |
 | `smoke_boss.js` | 引擎層面：升級、技能學習、戰鬥、BOSS 流程、所有面板渲染 |
 | `test_world_grid.js` | 世界格網：99 格產生、四聖城與 NPC、BOSS 巢穴、河流接縫、跨格移動、小船、背包容量規則、洗澡間隔、每日工作表、建國檢查 |
-| `test_life.py` | 瀏覽器：登入版本號、斜走四個方向（精靈＋羅盤）、開著地圖走路座標與紅點即時更新、鍛造款式介面、9 部位穿滿與套裝顯示、所有 NPC 面板、EP 不回復、工作 2 次／日、洗澡 24 小時、自宅 Lv 與間隔、傳送回家、死亡回自宅、背包滿掉落、鍵盤跨格＋羅盤、小船、世界地圖標記 |
-| `test_stats.js` | 傷害隨機範圍、八方向對應、六項屬性公式、34 種款式皆有名稱與數值、套裝累積、鍛造款式 |
+| `test_life.py` | 瀏覽器：登入版本號、斜走四個方向（精靈＋羅盤）、開著地圖走路座標與紅點即時更新、鍛造款式介面、9 部位穿滿與套裝顯示、公會委託／功勳／爵位晉升、訓練場每日上限、寶箱自動開啟與每日限一次、所有 NPC 面板、EP 不回復、工作 2 次／日、洗澡 24 小時、自宅 Lv 與間隔、傳送回家、死亡回自宅、背包滿掉落、鍵盤跨格＋羅盤、小船、世界地圖標記 |
+| `test_stats.js` | 傷害隨機範圍、八方向對應、六項屬性公式、34 種款式皆有名稱與數值、套裝累積、鍛造款式、委託固定性、爵位門檻、國力與國家等級 |
 | `test_defense_floor.js` | 防禦不會把傷害壓到原始傷害 35% 以下 |
 | `test_levels.py` | 瀏覽器：Lv1 起始、升級 +3 AP/SP、學技能（距離／職業／SP）、命中率、舊存檔遷移、聊天淡出 |
 | `test_multiplayer.py` | 兩個瀏覽器分頁：註冊登入、雲端存檔、互相看見移動、BOSS 共用血量與獎勵、單一連線踢線（簡易／正式／單機三模式） |

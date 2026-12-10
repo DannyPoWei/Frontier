@@ -48,7 +48,7 @@ function drawBld(b,ts,mineHome){
   const w=(b.w||5)*TS,x0=(b.x-((b.w||5)-1)/2)*TS-camX,y0=(b.y-4)*TS-camY,col=b.col||"#777";
   c.fillStyle="rgba(0,0,0,.28)";c.fillRect(x0+6,y0+TS*3-2,w,10);
   c.fillStyle=col;c.fillRect(x0,y0+14,w,TS*3-14);c.fillStyle="rgba(255,255,255,.12)";c.fillRect(x0,y0+14,w,6);
-  c.fillStyle="#cf5f45";c.beginPath();c.moveTo(x0-8,y0+18);c.lineTo(x0+w/2,y0-12);c.lineTo(x0+w+8,y0+18);c.closePath();c.fill();
+  c.fillStyle="#a8483a";c.beginPath();c.moveTo(x0-8,y0+18);c.lineTo(x0+w/2,y0-12);c.lineTo(x0+w+8,y0+18);c.closePath();c.fill();
   c.fillStyle="rgba(255,255,255,.1)";c.beginPath();c.moveTo(x0+w/2,y0-12);c.lineTo(x0+w+8,y0+18);c.lineTo(x0+w/2,y0+18);c.closePath();c.fill();
   c.fillStyle="#7a4a2a";c.fillRect(x0+w/2-9,y0+TS*3-26,18,26);c.fillStyle="#ffd76a";c.fillRect(x0+w/2+4,y0+TS*3-14,3,3);
   c.fillStyle="rgba(255,236,160,.75)";[.2,.8].forEach(f=>c.fillRect(x0+w*f-7,y0+36,14,14));
@@ -56,7 +56,7 @@ function drawBld(b,ts,mineHome){
 }
 function drawTown(m,ts){
   const px=(24-9)*TS-camX,py=(14)*TS-camY;
-  c.fillStyle="rgba(255,244,210,.4)";c.fillRect(px,py,19*TS,9*TS);
+  c.fillStyle="rgba(235,220,180,.26)";c.fillRect(px,py,19*TS,9*TS);
   const fx0=24*TS+16-camX,fy0=18*TS+16-camY; // 噴水
   c.fillStyle="#8e9aa8";c.beginPath();c.arc(fx0,fy0,34,0,7);c.fill();c.fillStyle="#3b8fd0";c.beginPath();c.arc(fx0,fy0,26,0,7);c.fill();
   c.fillStyle="rgba(255,255,255,.55)";for(let i=0;i<3;i++){const a=ts/500+i*2.1;c.beginPath();c.arc(fx0+Math.cos(a)*12,fy0+Math.sin(a)*8,3,0,7);c.fill()}
@@ -67,12 +67,12 @@ function draw(ts){
   const m=SC(),w=cvs.width,h=cvs.height,T=now(),nat=m.nid?NAT[m.nid]:null;
   camX=W*TS<=w?(W*TS-w)/2:Math.min(Math.max(me.x-w/2,0),W*TS-w);
   camY=H*TS<=h?(H*TS-h)/2:Math.min(Math.max(me.y-h/2,0),H*TS-h);
-  c.fillStyle="#9bd7f7";c.fillRect(0,0,w,h);
+  c.fillStyle="#35507a";c.fillRect(0,0,w,h);
   const x0=Math.max(0,camX/TS|0),x1=Math.min(W-1,(camX+w)/TS|0),y0=Math.max(0,camY/TS|0),y1=Math.min(H-1,(camY+h)/TS|0);
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const t=m.g[y*W+x],px=x*TS-camX,py=y*TS-camY;
-    if(t==3){const k=(x+y)&1;c.fillStyle=k?"#4aa8ec":"#44a0e4";c.fillRect(px,py,TS,TS);c.fillStyle="rgba(255,255,255,.16)";const o=Math.sin(ts/700+x*.9+y*.6);c.fillRect(px+6+o*5,py+10,14,2);c.fillRect(px+14-o*5,py+22,10,2);continue}
-    c.fillStyle=t==1?"#5a6f8f":(x+y)&1?m.c:m.c2;c.fillRect(px,py,TS,TS);
+    if(t==3){const k=(x+y)&1;c.fillStyle=k?"#2f78bd":"#2b72b4";c.fillRect(px,py,TS,TS);c.fillStyle="rgba(255,255,255,.16)";const o=Math.sin(ts/700+x*.9+y*.6);c.fillRect(px+6+o*5,py+10,14,2);c.fillRect(px+14-o*5,py+22,10,2);continue}
+    c.fillStyle=t==1?"#2a3550":(x+y)&1?m.c:m.c2;c.fillRect(px,py,TS,TS);
     if(t==2){c.fillStyle="rgba(0,0,0,.25)";c.beginPath();c.ellipse(px+16,py+25,12,5,0,0,7);c.fill();c.fillStyle=m.dc;c.beginPath();c.arc(px+16,py+15,13,0,7);c.fill();c.fillStyle="rgba(255,255,255,.12)";c.beginPath();c.arc(px+12,py+11,5,0,7);c.fill()}
   }
   if(nat){const hh=hsh(m.nid)%360;c.fillStyle=`hsla(${hh},70%,60%,.07)`;c.fillRect(-camX,-camY,W*TS,H*TS);c.strokeStyle=`hsla(${hh},80%,65%,.55)`;c.lineWidth=4;c.strokeRect(2-camX,2-camY,W*TS-4,H*TS-4)}
@@ -89,6 +89,13 @@ function draw(ts){
     if(rAvail(i)){c.fillStyle=mt[1];c.beginPath();c.moveTo(px,py-11);c.lineTo(px+9,py);c.lineTo(px,py+11);c.lineTo(px-9,py);c.fill();txt(mt[0],px,py+26,"#fff",11)}
     else{c.fillStyle="#555";c.fillRect(px-3,py-3,6,6)}
   });
+  if(m.chests)m.chests.forEach((ch,i)=>{ // 探索寶箱：開過的變灰
+    const px=ch.x-camX,py=ch.y-camY,op=chOpen(me.m,i);if(px<-30||py<-30||px>cvs.width+30||py>cvs.height+30)return;
+    c.fillStyle="rgba(0,0,0,.28)";c.beginPath();c.ellipse(px,py+11,13,4,0,0,7);c.fill();
+    c.fillStyle=op?"#7d7a72":"#a8672e";c.fillRect(px-12,py-6,24,16);c.fillStyle=op?"#9a978e":"#c98240";c.fillRect(px-12,py-12,24,7);
+    c.fillStyle=op?"#8a877e":"#e3b83c";c.fillRect(px-12,py-6,24,2);c.fillRect(px-2,py-4,4,7);c.strokeStyle="#2a1a12";c.lineWidth=1.5;c.strokeRect(px-12,py-12,24,22);
+    if(!op&&(ts/500|0)%2){c.fillStyle="#fff";c.fillRect(px+8,py-16,2,2);c.fillRect(px+7,py-15,4,0.1)}
+    txt(op?"已開啟":"寶箱",px,py+26,op?"#aaa":"#ffe27a",11)});
   m.mons.forEach((mm,i)=>{
     const r=REC[`mon/${me.m}/${i}`],hp=eff(mm,r);if(mm.boss&&hp<=0){const[p,q]=mp(mm,T);c.fillStyle="rgba(0,0,0,.25)";c.beginPath();c.ellipse(p-camX,q-camY+20,70,28,0,0,7);c.fill();return}if(hp<=0)return;
     const[p,q]=mp(mm,T),px=p-camX,py=q-camY;

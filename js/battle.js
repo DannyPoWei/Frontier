@@ -20,7 +20,7 @@ function engage(i){
 function openBattle(){
   const b=bt,e=$("uBattle");b.ph="run";
   e.style.background="#0b1020";
-  e.innerHTML=`<div id="bSc" style="background:linear-gradient(#7fd0ff,#d6f1ff 50%,${b.m.c} 52%,${b.m.c2} 100%)"><div id="bIm" class="bi box"><div id="bImT"></div><div class="bar"><i id="bImH" style="background:#5fd36b"></i></div><small id="bImS"></small><div class="bar" style="height:5px"><i id="bImM" style="background:#4aa3ff"></i></div><div id="bImE"></div><div class="atb" id="bPw"><span>行動</span><div class="bar"><i id="bP" style="background:#ffd76a;width:0"></i></div></div></div><div id="bIn" class="bi box"><div id="bInT"></div><div class="bar"><i id="bInH" style="background:#e5484d"></i></div><small id="bInS"></small><div class="atb"><span>行動</span><div class="bar"><i id="bE" style="background:#ff8a4a;width:0"></i></div></div></div><canvas id="bMe" width="${SPR.SW*4}" height="${SPR.SH*4}"></canvas><div id="bMon" class="bc${b.boss?" bos":""}"${b.boss?"":` style="background:${EL[b.m.e]}"`}>${b.boss?`<canvas id="bMonC" width="240" height="230"></canvas>`:dn(b.mm)}</div></div><div id="bPan"></div>`;
+  e.innerHTML=`<div id="bSc" style="background:linear-gradient(#4a78b0,#9cc2dc 50%,${b.m.c} 52%,${b.m.c2} 100%)"><div id="bIm" class="bi box"><div id="bImT"></div><div class="bar"><i id="bImH" style="background:#5fd36b"></i></div><small id="bImS"></small><div class="bar" style="height:5px"><i id="bImM" style="background:#4aa3ff"></i></div><div id="bImE"></div><div class="atb" id="bPw"><span>行動</span><div class="bar"><i id="bP" style="background:#ffd76a;width:0"></i></div></div></div><div id="bIn" class="bi box"><div id="bInT"></div><div class="bar"><i id="bInH" style="background:#e5484d"></i></div><small id="bInS"></small><div class="atb"><span>行動</span><div class="bar"><i id="bE" style="background:#ff8a4a;width:0"></i></div></div></div><canvas id="bMe" width="${SPR.SW*4}" height="${SPR.SH*4}"></canvas><div id="bMon" class="bc${b.boss?" bos":""}"${b.boss?"":` style="background:${EL[b.m.e]}"`}>${b.boss?`<canvas id="bMonC" width="240" height="230"></canvas>`:dn(b.mm)}</div></div><div id="bPan"></div>`;
   e.style.display="flex";b.log=[b.boss?`⚔ BOSS【${b.mm.nm}】現身！（Lv${b.mm.lv}・${b.m.e}屬性・${b.pi?"魔法":"物理"}型）與其他玩家一起打倒它吧！`:`遭遇 Lv${b.mm.lv} ${dn(b.mm)}（${b.m.e}屬性・${b.pi?"魔法":"物理"}型）！`];
   b.iv=setInterval(()=>tick(.05),50);bUpd();bPanel();push(true);
 }
@@ -151,7 +151,7 @@ function bossLoot(b){
   const sn=1+(Math.random()<.5?1:0);loot(SP[e],sn);
   for(const[mt]of b.m.mat){const n=2+(Math.random()*3|0);loot(mt,n)}
   if(Math.random()<.15+(b.last?.2:0)+part*.3){const s=SLOTS[Math.random()*SLOTS.length|0][0],it={s,e,t:4,v:Math.random()*VR[s].length|0,en:[rollEn()]};if(addGear(it,1)){blog(`✨ 寶物！獲得 ${gn(it)}`);announce(`${me.n} 從 ${mm.nm} 身上獲得了 ${gn(it)}！`)}else blog(fullMsg(gn(it)))}
-  me.bk[e]=(me.bk[e]||0)+1;me.q.k++;
+  me.bk[e]=(me.bk[e]||0)+1;me.q.k++;dcAdd("k",e,3);addMerit(25);
   if(b.last)announce(`${me.n} 給了 ${mm.nm} 致命一擊！`);
 }
 function bFinish(r){
@@ -164,7 +164,7 @@ function bFinish(r){
       if(mm.rare||Math.random()<.3+(mm.lv>=5?.25:0)+dpb()){const dm=DROP[e][b.pi],n=mm.rare&&Math.random()<.5?2:1;loot(dm,n,"獲得魔物素材 ")}
       if(mm.rare&&Math.random()<.5+dpb())loot(SP[e],1,"✨ 獲得稀有素材 ");
       const gd0=Math.round(mm.exp*(.8+Math.random()*.6));me.g+=gd0;blog(`獲得 ${gd0} 金幣`);
-      me.q.k++;if(mm.rare)me.q.r++;
+      me.q.k++;dcAdd("k",e);if(mm.rare)me.q.r++;
       txn(b.path,()=>({hp:0,t:SV}),()=>{}); // 怪物對所有玩家死亡，15秒後重生
     }
   }else{

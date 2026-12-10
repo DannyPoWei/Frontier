@@ -8,7 +8,7 @@ global.document={getElementById:()=>el,querySelector:()=>({width:900,height:600,
 global.addEventListener=()=>{};global.requestAnimationFrame=()=>{};global.performance={now:()=>Date.now()};
 const store={};global.localStorage=new Proxy(store,{get:(t,k)=>t[k],set:(t,k,v)=>{t[k]=String(v);return true}});
 global.setInterval=()=>1;global.clearInterval=()=>{};global.crypto={subtle:null};console.warn=()=>{};
-(0,eval)(js+`;globalThis.T={begin,foeHit,setbt(v){bt=v},get me(){return me},ATN,baseAt,RA,patk,matk,def,mdef,mhp,mmp,critR,evaR,dpb,hitr,VR,SLOTS,SETB,gst,gv,gn,gnm,gico,setN,setSt,rcp,fg,fgv,forge,dir8,EL4,NM,PF,TN,rv,DV,bagCap,MEP};`);
+(0,eval)(js+`;globalThis.T={begin,foeHit,setbt(v){bt=v},get me(){return me},ATN,baseAt,RA,patk,matk,def,mdef,mhp,mmp,critR,evaR,dpb,hitr,VR,SLOTS,SETB,gst,gv,gn,gnm,gico,setN,setSt,rcp,fg,fgv,forge,dir8,EL4,NM,PF,TN,rv,DV,bagCap,MEP,bountyOf,natPow,natLv,RANKS,rankI,ncells,natRank,NAT:()=>NAT,natSet};`);
 const T=globalThis.T;let fails=[];const ok=(c,m)=>{console.log((c?"ok   ":"FAIL ")+m);if(!c)fails.push(m)};
 const mkMe=(o={})=>T.begin({v:4,n:"t",r:"人類",c:"戰士",cl:["戰士"],lv:20,ap:0,sp:0,xp:0,at:T.baseAt("人類"),sk:[],ps:[],ep:100,bag:{},m:0,x:0,y:0,hp:0,g:0,mp:99,eq:{},gear:[],...o});
 
@@ -56,4 +56,12 @@ for(const s of["o","r","n"])m2.eq[s]={s,e:"火",t:1,v:0,en:[]};ok(T.setN("火")=
 mkMe({bag:{},ep:100,m:51});const m3=T.me;const fgg=T.fg;fgg.s="w";fgg.e="水";fgg.t=1;fgg.v=4;
 ok(T.fgv()==4,"鍛造款式選擇 fgv=4");fgg.s="c";ok(T.fgv()==2,"換到款式較少的部位時自動退回最後一款");
 ok(Object.keys(T.rcp("水",2,"o")).length>=2&&Object.keys(T.rcp("風",1,"n")).length>=2,"新部位有鍛造配方");
+/* 5 公會與國力 */
+const b1=T.bountyOf(5),b2=T.bountyOf(5),b3=T.bountyOf(20);
+ok(JSON.stringify(b1)==JSON.stringify(b2)&&b1.length==3,"同一天同一城市的委託內容固定");
+ok(JSON.stringify(b1)!=JSON.stringify(b3),"不同城市的委託不同");
+ok(b1.every(b=>b.g>0&&b.m>0&&b.n>=3),"委託都有金幣與功勳報酬");
+ok(T.RANKS.length==8&&T.RANKS.every((r,i)=>i==0||r[0]>T.RANKS[i-1][0]),"爵位門檻遞增（8 階）");
+const nA={n:"甲",o:"u",cap:1,cs:"1,2,3,4,5",b:{shop:1,forge:1,ench:1,jobs:1,trn:1,gld:1},tr:0},nB={...nA,cs:"1,2,3,4,5,6,7,8,9,10",b:{shop:3,forge:3,ench:3,jobs:3,trn:3,gld:3},tr:5000};
+ok(T.natPow(nB)>T.natPow(nA)&&T.natLv(nB)>=T.natLv(nA)&&T.natLv(nA)>=1&&T.natLv(nB)<=10,`國力與國家等級：甲 ${T.natPow(nA)}/Lv${T.natLv(nA)}，乙 ${T.natPow(nB)}/Lv${T.natLv(nB)}`);
 console.log(fails.length?"FAILS: "+JSON.stringify(fails):"ALL PASSED");process.exit(fails.length?1:0);

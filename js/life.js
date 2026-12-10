@@ -39,7 +39,7 @@ function boardOf(ci){
   return{ev:cityEv(ci),jobs};
 }
 const aptTags=()=>SUP.includes(me.c)?["農","廚","跑"]:CLS[me.c][2]>=130?["文","工"]:["力","戰","建"]; // 職業適性：適合的工作薪水 +25%
-const jobWage=(j,ev)=>Math.round(j.w*(1+me.lv*.04)*(ev.tag==j.t?ev.w:1)*(1+.05*(bLv("jobs")-1))*(aptTags().includes(j.t)?1.25:1));
+const jobWage=(j,ev)=>Math.round(j.w*(1+me.lv*.04)*(ev.tag==j.t?ev.w:1)*(1+.05*(bLv("jobs")-1))*(aptTags().includes(j.t)?1.25:1)*(1+.02*((nt()?natLv(nt()):1)-1)));
 const jobDone=(ci,id)=>{const d=GDAY();return me.jd&&me.jd.d==d?(me.jd.n[ci+":"+id]||0):0};
 function doJob(id){
   if(!npcAt("jobs"))return say("請走到工頭身邊");
@@ -50,7 +50,7 @@ function doJob(id){
   const w=jobWage(j,bd.ev);me.ep-=j.ep;me.jd.n[ci+":"+id]=(me.jd.n[ci+":"+id]||0)+1;me.g+=w;me.q.w=(me.q.w||0)+1;
   let extra="";if(Math.random()<.25){const mt=ZONES[zoneOf(ci)].mat[Math.random()*2|0][0];if(addItem(mt,1,1))extra=`，額外獲得 ${mt}`}
   const nid=SC().nid;if(nid&&db)txn(`nations/${nid}/tr`,v=>(v||0)+Math.round(w*.4),()=>{}); // 國家抽 40% 的稅（系統另外補貼，不從你的薪水扣）
-  gain(Math.round(w/12));save();say(`${j.n} 完成！+${w} G${extra}`);showPanel();
+  gain(Math.round(w/12));addMerit(1);save();say(`${j.n} 完成！+${w} G${extra}`);showPanel();
 }
 
 /* ----- 洗澡：EP 唯一的恢復方式。公共浴場每 24 小時（現實時間）1 次；自宅依房屋等級縮短，最短 6 小時 ----- */

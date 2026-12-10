@@ -16,12 +16,12 @@ async def main():
   async with async_playwright() as p:
     b=await launch(p);ctx=await b.new_context(viewport={"width":1100,"height":720});errs=[]
     A=await newpage(ctx,errs,URL);E=A.evaluate
-    ok(await A.inner_text("#uVer")=="v0.4.0" and await A.title()=="Frontier World","登入畫面顯示遊戲名稱與小字版本號 v0.4.0")
+    ok(await A.inner_text("#uVer")=="v0.5.0" and await A.title()=="Frontier World","登入畫面顯示遊戲名稱與小字版本號 v0.5.0")
     await reg(A,"探險家","風行者")
     ok(await E("me.m")==await E("cid(3,4)")and await E("SC().kind")=="town","風行者預設出生在嵐丘聖城（town）")
-    ok(await E("npcsOf(SC()).map(n=>n.k).sort().join()")==await E("['bath','cls','forge','ench','gov','jobs','land','shop','skl','tele'].sort().join()"),"聖城有所有 NPC（含原有的商人／轉職／鍛造／賦魔／技能導師）")
+    ok(await E("npcsOf(SC()).map(n=>n.k).sort().join()")==await E("['bath','cls','forge','ench','gov','gld','jobs','land','shop','skl','tele','trn'].sort().join()"),"聖城有所有 NPC（含原有的商人／轉職／鍛造／賦魔／技能導師）")
     # 每個 NPC 面板都能打開
-    for k in ["shop","cls","forge","ench","skl","bath","jobs","tele","land","gov"]:
+    for k in ["shop","cls","forge","ench","skl","bath","jobs","tele","land","gov","gld","trn"]:
         await at(A,k);await E(f"showPanel('{k}')");h=await A.inner_text("#uPanel");ok(len(h)>20 and await E("pk")==k,f"走到 NPC 旁可以開「{k}」面板")
         await E("closeP()")
     # 離開 NPC 範圍面板自動關閉
@@ -112,13 +112,36 @@ async def main():
     ok(await E("pk")=="wm" and "區塊 7,3" in await A.inner_text("#wmpos"),"換格後地圖面板仍開著，區塊座標已更新")
     await E("closeP()")
     # 裝備：款式、套裝、鍛造介面
-    await E("warp(cid(6,4),24*32,26*32)");await at(A,"forge");await E("me.ep=100;fg.s='w';fg.v=4;fg.e='水';fg.t=1;showPanel('forge')")
+    await E("warp(cid(7,4),24*32,26*32)");await at(A,"forge");await E("me.ep=100;fg.s='w';fg.v=4;fg.e='水';fg.t=1;showPanel('forge')")
     h=await A.inner_text("#uPanel");ok("款式" in h and "法杖" in h and "長弓" in h and "匕首" in h,"鍛造介面有「款式」選項（武器：長劍／戰斧／長弓／法杖／匕首）")
-    await at(A,"forge");await E("fg.s='n';showPanel('forge')");h=await A.inner_text("#uPanel");ok("賢者項鍊" in h or "生命項鍊" in h,"項鍊款式出現在鍛造介面")
+    await E("closeP()");await at(A,"forge");await E("fg.s='n';showPanel('forge')");h=await A.inner_text("#uPanel");ok("賢者項鍊" in h or "生命項鍊" in h,"項鍊款式出現在鍛造介面")
     await E("(()=>{me.bag={};me.gear=[];me.eq={};me.lv=30;for(const e of ['火','水']){for(const [s] of SLOTS)me.gear.push({s,e:e=='火'||s=='n'?'火':'水',t:2,v:s=='w'?3:0,en:[]})}})()")
     await E("(()=>{const n=me.gear.length;for(let i=0;i<n;i++){const j=me.gear.findIndex(it=>!me.eq[it.s]);if(j<0)break;equip(j)}})()");await E("showPanel('bag')")
     h=await A.inner_text("#uPanel");ok(await E("Object.keys(me.eq).length")==9 and "套裝加成" in h and "火系套裝" in h,"9 個部位都能穿，背包顯示套裝加成")
     await A.screenshot(path=OUT+"/s_equip.png");await E("closeP()")
+    # 冒險者公會：每日委託、功勳、爵位
+    await E("warp(cid(7,4),24*32,26*32);me.lv=10;me.g=0;me.mr=0;me.dc=null;me.bag={};me.ep=100;me.hp=mhp();grace=99");await at(A,"gld")
+    z=await E("zoneOf(me.m)");bs=await E("bountyOf(me.m)");ok(len(bs)==3 and [b["t"] for b in bs]==["k","g","d"],f"每日委託 3 件：{[b['d'] for b in bs]}")
+    await E("showPanel('gld')");h=await A.inner_text("#uPanel");ok("今日委託" in h and "平民" in h,"公會面板顯示委託與爵位")
+    await E("claimBty('k')");ok(await E("me.g")==0,"條件沒達成不能領")
+    await E(f"dcAdd('k','{z}',{bs[0]['n']})");await E("claimBty('k')");g1=await E("me.g");ok(g1>=bs[0]["g"] and await E("me.mr")>=bs[0]["m"] and await E("me.q.bo")==1,f"討伐委託完成：+{g1} G、功勳 {await E('me.mr')}")
+    await E("claimBty('k')");ok(await E("me.g")==g1,"同一件委託一天只能領一次")
+    await E(f"dcAdd('g',{bs[1]['mt']!r},{bs[1]['n']})");await E("claimBty('g')");ok(await E("me.q.bo")==2,"採集委託完成")
+    await E(f"me.bag[{bs[2]['mt']!r}]={bs[2]['n']+1}");await E("claimBty('d')");ok(await E("me.q.bo")==3 and await E(f"me.bag[{bs[2]['mt']!r}]")==1,"繳交委託：扣除素材並給報酬")
+    await E("me.mr=118;addMerit(5)");ok(await E("rankN()")=="騎士" and "騎士" in await E("me.tl"),"功勳達 120 → 晉升「騎士」並獲得稱號")
+    await at(A,"shop");ok(await E("buyP('回復藥',30)")<=await E("Math.round(30*(1-.03*(bLv('shop')-1))*(cityEv(me.m).disc||1)*(shopSp()=='回復藥'?.8:1))"),"爵位降低商店買價")
+    # 訓練場
+    await at(A,"trn");await E("me.lv=8;me.xp=0;me.ep=100;me.dc.t=0");x0=await E("trnXp()")
+    for i in range(7):await E("doTrain()")
+    ok(await E("me.ep")==100-8*6 and await E("trnLeft()")==0,"訓練場：每天 6 次、每次 -8 EP")
+    ok(await E("me.lv*1000+me.xp")>8000,f"訓練獲得經驗（每次約 {x0}）")
+    # 寶箱
+    await E("warp(cid(6,3),24*32,18*32);grace=99;me.hp=mhp();me.bag={};me.dc=null;me.g=0")
+    ok(await E("SC().chests.length")==2,"野外格有 2 個寶箱")
+    await E("(()=>{const c=SC().chests[0];me.x=c.x;me.y=c.y+30})()");await A.wait_for_timeout(400)
+    ok(await E("chOpen(me.m,0)")and await E("me.q.cx")==1,"走近寶箱自動打開")
+    await E("(()=>{const c=SC().chests[0];me.x=c.x;me.y=c.y+10})()");await A.wait_for_timeout(300);ok(await E("me.q.cx")==1,"同一個寶箱一天只能開一次")
+    await A.screenshot(path=OUT+"/s_chest.png")
     # 重新整理後存檔還在
     await E("save();flush()");await A.wait_for_timeout(600)
     ok(not errs,f"沒有頁面 JS 錯誤：{errs}")

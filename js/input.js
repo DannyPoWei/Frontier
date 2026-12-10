@@ -5,6 +5,7 @@ cvs.addEventListener("pointerdown",e=>{
   if(document.activeElement==ci)closeChat();
   if(!me||bt)return;const wx=e.clientX+camX,wy=e.clientY+camY,m=SC(),T=now();
   for(let i=0;i<m.mons.length;i++){const mm=m.mons[i];if(eff(mm,REC[`mon/${me.m}/${i}`])<=0)continue;const[p,q]=mp(mm,T);if(Math.hypot(p-wx,q-wy)<(mm.boss?50:26)){tgt={k:"m",i};dest=null;return}}
+  if(m.chests)for(let i=0;i<m.chests.length;i++){const ch=m.chests[i];if(!chOpen(me.m,i)&&Math.hypot(ch.x-wx,ch.y-wy)<28){tgt={k:"x",i};dest=null;return}}
   for(let i=0;i<m.res.length;i++){const r=m.res[i];if(rAvail(i)&&Math.hypot(r.x-wx,r.y-wy)<26){tgt={k:"r",i};dest=null;return}}
   for(const n of npcsOf(m)){const w2=((n.w||5)-1)/2,inB=n.bn&&wx>=(n.x-w2)*TS&&wx<=(n.x+w2+1)*TS&&wy>=(n.y-4)*TS&&wy<=(n.y-1)*TS; // 點 NPC 本人或他身後的建築都可以
     if(inB||(!n.nospr&&Math.hypot(n.x*TS+16-wx,n.y*TS+6-wy)<32)){tgt={k:"n",n};dest=null;return}}

@@ -22,15 +22,17 @@ const isCap=i=>{const n=NAT[CNID[i]];return !!n&&n.cap==i};
 /* 城鎮建築（聖城與國家首都共用同一個配置）。x,y＝NPC 站的格子；建築在 NPC 正上方 3 格高，w＝建築寬（格）
    做新建築：在這裡加一筆，並在 ui-world.js／ui.js 寫對應的面板函式、登記進 PANELS */
 const BLD=[
-  {k:"gov",n:"政務官",bn:"政廳",r:"人類",l:"官員",x:8,y:7,col:"#7a98e8"},
-  {k:"cls",n:"轉職導師",bn:"轉職所",r:"風行者",l:"導師",x:24,y:7,col:"#a384e8"},
-  {k:"tele",n:"傳送師",bn:"傳送陣",r:"人魚",l:"傳送師",x:40,y:7,col:"#44c8c4"},
-  {k:"shop",n:"道具商人",bn:"道具商店",r:"人類",l:"商人",x:8,y:13,col:"#e89a44"},
-  {k:"forge",n:"鍛造師",bn:"鍛造所",r:"矮人",l:"鐵匠",x:40,y:13,col:"#b89878"},
-  {k:"ench",n:"賦魔師",bn:"賦魔所",r:"人魚",l:"賦魔師",x:8,y:29,col:"#5a7ae0"},
-  {k:"skl",n:"技能導師",bn:"技能學院",r:"人類",l:"學者",x:24,y:29,col:"#4cc29c"},
-  {k:"bath",n:"澡堂師傅",bn:"公共浴場",r:"矮人",l:"澡堂師",x:40,y:29,col:"#78d0f4"},
-  {k:"hm",n:"自宅",bn:"住宅區",x:16,y:29,w:3,col:"#d0a874",nospr:1},
+  {k:"gov",n:"政務官",bn:"政廳",r:"人類",l:"官員",x:8,y:7,col:"#5f7cc4"},
+  {k:"cls",n:"轉職導師",bn:"轉職所",r:"風行者",l:"導師",x:24,y:7,col:"#8466c4"},
+  {k:"tele",n:"傳送師",bn:"傳送陣",r:"人魚",l:"傳送師",x:40,y:7,col:"#33a09e"},
+  {k:"shop",n:"道具商人",bn:"道具商店",r:"人類",l:"商人",x:8,y:13,col:"#c27a30"},
+  {k:"forge",n:"鍛造師",bn:"鍛造所",r:"矮人",l:"鐵匠",x:40,y:13,col:"#8f7458"},
+  {k:"ench",n:"賦魔師",bn:"賦魔所",r:"人魚",l:"賦魔師",x:8,y:29,col:"#4560b8"},
+  {k:"skl",n:"技能導師",bn:"技能學院",r:"人類",l:"學者",x:24,y:29,col:"#389a7c"},
+  {k:"bath",n:"澡堂師傅",bn:"公共浴場",r:"矮人",l:"澡堂師",x:40,y:29,col:"#5aa6c8"},
+  {k:"hm",n:"自宅",bn:"住宅區",x:16,y:29,w:3,col:"#a98558",nospr:1},
+  {k:"trn",n:"訓練官",bn:"訓練場",r:"矮人",l:"訓練官",x:24,y:13,col:"#4e8a4a"},
+  {k:"gld",n:"公會長",bn:"冒險者公會",r:"風行者",l:"公會長",x:32,y:29,col:"#a04848"},
   {k:"jobs",n:"工頭",r:"矮人",l:"工頭",x:19,y:17,board:1},
   {k:"land",n:"地產商",r:"人類",l:"地產商",x:29,y:17}];
 const SPAWN=[W/2*TS+16,(H/2+4)*TS+16]; // 進城／重生時站的位置（廣場中央偏下）
@@ -44,9 +46,9 @@ function makeScene(i){
   const s={i,cx:X,cy:Y,g,mons:[],res:[],bi:-1,e:zone,c:Z.c,c2:Z.c2,dc:Z.dc,mat:Z.mat,mon:Z.mon,kind:"wild",nid:nid||"",nat:nat||null,bld:[]};
   const edge=(x,y)=>(x==0&&X==0)||(x==W-1&&X==WGW-1)||(y==0&&Y==0)||(y==H-1&&Y==WGH-1); // 世界邊界：不能再往外走
   if(sea){
-    g.fill(3);s.kind="sea";s.n=cdist(i)>3?"外海":"內海";s.c="#3d8fd8";s.c2="#3886d0";s.mat=[];s.mon=[];s.e="";
+    g.fill(3);s.kind="sea";s.n=cdist(i)>3?"外海":"內海";s.c="#2b6fb4";s.c2="#2868ab";s.mat=[];s.mon=[];s.e="";
   }else if(city||(nat&&nat.cap==i)){
-    s.kind="town";s.c="#8ed67a";s.c2="#86cf72";s.dc="#3f9a50";s.mat=[];s.mon=[];s.city=city||null;s.e=city?city.e:"";s.n=city?city.n:nat.n;
+    s.kind="town";s.c="#6a9a52";s.c2="#63924c";s.dc="#356e3c";s.mat=[];s.mon=[];s.city=city||null;s.e=city?city.e:"";s.n=city?city.n:nat.n;
     BLD.forEach(b=>{if(!b.bn)return;const w2=((b.w||5)-1)/2;s.bld.push(b);for(let y=b.y-4;y<=b.y-2;y++)for(let x=b.x-w2;x<=b.x+w2;x++)g[y*W+x]=5});
   }else{
     const terr=!!nat,rv=RIVERS.includes(X),bz=boss?[W/2,H/2-2]:null;
@@ -65,6 +67,7 @@ function makeScene(i){
       if(boss){const B=BOSS[boss];s.mons.push({hx:W/2*TS+16,hy:(H/2-2)*TS+16,ph:0,lv:B.lv,nm:B.n,mhp:B.hp,atk:B.atk,exp:B.exp,boss:1});s.bi=s.mons.length-1}
     }
     for(let k=0;k<(terr?8:10);k++){const[x,y]=spot();s.res.push({x:x*TS+16,y:y*TS+16,mi:k%2})}
+    s.chests=[];if(!terr&&!boss)for(let k=0;k<2;k++){const[x,y]=spot();s.chests.push({x:x*TS+16,y:y*TS+16})} // 探索寶箱（guild.js）
   }
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(edge(x,y))g[y*W+x]=1;
   return s;

@@ -54,6 +54,8 @@ const LOOK={
   官員:{npc:1,c:"#2f3f7a",a:"#e3b83c",hat:"crown",robe:1,w:"tome"},
   傳送師:{npc:1,c:"#23294f",a:"#8ff0d0",hat:"witch",robe:1,w:"orb",oc:"#8ff0d0"},
   澡堂師:{npc:1,c:"#7fc4d6",a:"#ffffff",hat:"band",hc:"#ffffff",w:"none"},
+  公會長:{npc:1,c:"#8a2f2f",a:"#e3b83c",hat:"helm",pl:"#e5484d",hm:"#c9a24a",w:"sword"},
+  訓練官:{npc:1,c:"#3d7a4a",a:"#f2e6b8",hat:"band",hc:"#d33f3f",w:"axe"},
   工頭:{npc:1,c:"#d9822b",a:"#f2e6b8",hat:"helm",pl:"#f5c542",hm:"#f5c542",w:"hammer"},
   地產商:{npc:1,c:"#8a3c3c",a:"#f0d36a",hat:"cap",fe:"#ffffff",coat:1,w:"tablet"}
 };
