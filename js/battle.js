@@ -3,11 +3,13 @@
 /* ===== ATB 時間條戰鬥：敏捷決定集氣速度，集滿才能操作 攻擊／技能／道具（選單開啟時時間暫停） ===== */
 const mmp=()=>Math.round((20+me.lv*3)*(1+pv("mq")));
 const locked=r=>r&&r.lk&&r.lk!=uid&&now()-r.lt<90000; // 別人正在跟這隻怪戰鬥
-const sl=ms=>new Promise(r=>setTimeout(r,ms));
+const BSPD=1.5; // 戰鬥節奏：時間條與動畫停頓的加速倍率（調高 → 更快）
+const sl=ms=>new Promise(r=>setTimeout(r,ms/BSPD));
+const loot=(n,k,pre="獲得 ")=>addItem(n,k,1)?blog(`${pre}${n}${k>1?" × "+k:""}`):blog(fullMsg(n));
 let bt=null;
 function engage(i){
   if(bt)return;
-  const m=MAPS[me.m],mm=m.mons[i],path=`mon/${me.m}/${i}`;
+  const m=SC(),mm=m.mons[i],path=`mon/${me.m}/${i}`;
   const b=bt={i,mm,m,path,mh:mm.mhp,ph:"wait",pb:Math.min(.95,.5+pv("fs")),mb:.2,ready:0,busy:0,menu:0,n:0,guard:0,log:[],pi:mm.boss?BOSS[m.e].pi:mm.nm==m.mon[0]?0:1,boss:mm.boss?1:0};
   if(mm.boss){const h=eff(mm,REC[path]);if(h<=0){bt=null;return}b.mh=h;return openBattle()} // BOSS：不上鎖，大家共用血量
   const fail=()=>{if(bt==b){bt=null;grace=1.5}};
@@ -29,8 +31,8 @@ function tick(dt){
     if(b.mh<=0)return bFinish("win");
   }
   if(!b.ready){ // 輪到你操作時（選單開啟）雙方時間條都暫停
-    b.pb=Math.min(1,b.pb+atbr()*dt*(b.slow>0?.5:1));if(b.slow>0)b.slow-=dt;
-    b.mb=Math.min(1,b.mb+(b.boss?.3*(b.phase==3?1.3:1):.2+b.mm.lv*.02)*dt);
+    b.pb=Math.min(1,b.pb+atbr()*dt*BSPD*(b.slow>0?.5:1));if(b.slow>0)b.slow-=dt;
+    b.mb=Math.min(1,b.mb+(b.boss?.3*(b.phase==3?1.3:1):.2+b.mm.lv*.02)*dt*BSPD);
     if(b.pb>=1){b.ready=1;b.menu=0;bPanel()}else if(b.mb>=1)mAct(b);
   }
   $("bP").style.width=b.pb*100+"%";$("bE").style.width=b.mb*100+"%";$("bPw").classList.toggle("full",b.pb>=1);
@@ -143,11 +145,11 @@ function bossLoot(b){
   if(part<.03&&!b.last){blog(`${mm.nm} 倒下了！但你的貢獻不足 3%，沒有獲得報酬。下次多出點力吧！`);return}
   const lv0=me.lv;gain(mm.exp);blog(`🏆 討伐成功！獲得經驗值 ${mm.exp}`);lvLog(lv0);
   const g=Math.round(mm.exp*(1.5+part));me.g+=g;blog(`獲得 ${g} 金幣`);
-  addItem(B[0],1);blog(`獲得 ${B[0]} × 1`);
-  if(Math.random()<.75){const n=1+(Math.random()<.35?1:0);addItem(B[1],n);blog(`獲得 ${B[1]} × ${n}`)}
-  const sn=1+(Math.random()<.5?1:0);addItem(SP[e],sn);blog(`獲得 ${SP[e]} × ${sn}`);
-  for(const[mt]of b.m.mat){const n=2+(Math.random()*3|0);addItem(mt,n);blog(`獲得 ${mt} × ${n}`)}
-  if(Math.random()<.15+(b.last?.2:0)+part*.3){const s=SLOTS[Math.random()*5|0][0],it={s,e,t:4,en:[rollEn()]};me.gear.push(it);blog(`✨ 寶物！獲得 ${gn(it)}`);announce(`${me.n} 從 ${mm.nm} 身上獲得了 ${gn(it)}！`)}
+  loot(B[0],1);
+  if(Math.random()<.75){const n=1+(Math.random()<.35?1:0);loot(B[1],n)}
+  const sn=1+(Math.random()<.5?1:0);loot(SP[e],sn);
+  for(const[mt]of b.m.mat){const n=2+(Math.random()*3|0);loot(mt,n)}
+  if(Math.random()<.15+(b.last?.2:0)+part*.3){const s=SLOTS[Math.random()*5|0][0],it={s,e,t:4,en:[rollEn()]};if(addGear(it,1)){blog(`✨ 寶物！獲得 ${gn(it)}`);announce(`${me.n} 從 ${mm.nm} 身上獲得了 ${gn(it)}！`)}else blog(fullMsg(gn(it)))}
   me.bk[e]=(me.bk[e]||0)+1;me.q.k++;
   if(b.last)announce(`${me.n} 給了 ${mm.nm} 致命一擊！`);
 }
@@ -157,9 +159,9 @@ function bFinish(r){
     if(b.boss)bossLoot(b);
     else{
       const lv0=me.lv,e=b.m.e;gain(mm.exp);blog(`🏆 勝利！獲得經驗值 ${mm.exp}`);lvLog(lv0);
-      if(mm.rare||Math.random()<.6+pv("dp")){const mt=b.m.mat[Math.random()*2|0],n=1+(Math.random()<.4?1:0);addItem(mt[0],n);blog(`獲得 ${mt[0]} × ${n}`)}
-      if(mm.rare||Math.random()<.3+(mm.lv>=5?.25:0)+pv("dp")){const dm=DROP[e][b.pi],n=mm.rare&&Math.random()<.5?2:1;addItem(dm,n);blog(`獲得魔物素材 ${dm}${n>1?" × "+n:""}`)}
-      if(mm.rare&&Math.random()<.5+pv("dp")){addItem(SP[e],1);blog(`✨ 獲得稀有素材 ${SP[e]}`)}
+      if(mm.rare||Math.random()<.6+pv("dp")){const mt=b.m.mat[Math.random()*2|0],n=1+(Math.random()<.4?1:0);loot(mt[0],n)}
+      if(mm.rare||Math.random()<.3+(mm.lv>=5?.25:0)+pv("dp")){const dm=DROP[e][b.pi],n=mm.rare&&Math.random()<.5?2:1;loot(dm,n,"獲得魔物素材 ")}
+      if(mm.rare&&Math.random()<.5+pv("dp"))loot(SP[e],1,"✨ 獲得稀有素材 ");
       const gd0=Math.round(mm.exp*(.8+Math.random()*.6));me.g+=gd0;blog(`獲得 ${gd0} 金幣`);
       me.q.k++;if(mm.rare)me.q.r++;
       txn(b.path,()=>({hp:0,t:SV}),()=>{}); // 怪物對所有玩家死亡，15秒後重生

@@ -1,4 +1,4 @@
-# 伊凡那之光 Online — 結構說明
+# Frontier World — 結構說明
 
 給之後要改遊戲、加系統的人（包含 AI 助手）看的地圖。**改東西前先看這份，通常只需要打開 1～2 個檔案**，不必讀整個專案。
 
@@ -7,7 +7,7 @@
 ```
 index.html            網頁骨架（HTML 標籤 + 依序載入 css / js），沒有遊戲邏輯
 css/style.css         全部樣式（HUD、選單、戰鬥畫面、聊天、手機版）
-js/*.js               遊戲程式，20 個模組（見下表）
+js/*.js               遊戲程式，23 個模組（見下表）
 firebase-rules.json   貼到 Firebase Realtime Database 規則的內容
 characters.html       種族／職業外觀預覽頁（獨立）
 docs/ARCHITECTURE.md  本文件
@@ -21,9 +21,10 @@ README.md             上線檢查清單
 |---|---|---|
 | `sprites.js` | 像素角色繪圖引擎與快取 | `SPR`、`spr()`、`drawSpr()`、`LOOK`（外觀樣式） |
 | `icons.js` | 像素圖示 | `IC`、`ico("名稱:#顏色")`、`ITICO`、`itI()`、`skIcon()` |
-| `config.js` | **Firebase 設定**、常數、帳號模式判斷 | `CFG`、`TS/W/H`、`$()`、`db/auth`、`MODE`、`SV`、`now()`、`uid` |
+| `config.js` | **Firebase 設定**、**遊戲名稱與版本 `GAME`**、常數、帳號模式判斷 | `CFG`、`GAME`、`TS/W/H`、`$()`、`db/auth`、`MODE`、`SV`、`now()`、`uid` |
 | `account.js` | 註冊／登入／登出、存檔上傳、單一連線鎖 | `acctRegister/Login`、`claimName`、`startSession`、`flush`、`logout` |
-| `data-world.js` | 屬性、種族、職業基礎、**地圖**、**BOSS**、怪物、隨機數 | `EL`、`RACE`、`CLS`、`SUP`、`MAPS`、`BOSS`、`BRESP`、`REC/OTH`、`eff()` |
+| `data-world.js` | 屬性、種族、職業基礎、**BOSS**、怪物、隨機數 | `EL`、`RACE`、`CLS`、`SUP`、`ZONES`（四屬性怪物表）、`BOSS`、`BRESP`、`REC/OTH`、`eff()` |
+| `data-map.js` | **世界格網**（11×9）、四大聖城、BOSS 巢穴、海／河、場景產生、城鎮建築清單 | `WGW/WGH`、`CITIES`、`BOSSAT`、`SEAS`、`RIVERS`、`BLD`、`makeScene/scn/SC()`、`cellInfo`、`nearCity`、`cdis`、`cName`、`natSet/isCap` |
 | `data-skills.js` | **技能**、職業技能、進階職業、SP 價目、消耗品 | `SK`、`CS`、`ADV`、`SKC`、`ITEM`、`PAT` |
 | `data-items.js` | 裝備部位／階級、素材、掉落、附魔 | `SLOTS`、`TN`、`GB/GT`、`DROP`、`EN` |
 | `player.js` | 玩家狀態與數值公式 | `me`、`mhp/mmp`、`patk/matk/def/hitr/atbr/spd`、`LVAP/LVSP/need`、`gain()`、`upAt()`、`save()`、`say()` |
@@ -31,13 +32,16 @@ README.md             上線檢查清單
 | `network.js` | 多人同步 | `listen()`、`initNet()`、`push()`、`txn()`、`addChat/sendChat/announce` |
 | `quests.js` | 冒險手札（任務）、稱號 | `QS`、`chkQ()`、`hint()`、`setTi()` |
 | `gear.js` | 裝備、鍛造、附魔、背包操作 | `addItem`、`has/use`、`rcp()`、`equip/unequip`、`forge()`、`ench()` |
-| `npc.js` | NPC 清單、商店 | `NPCK`、`NPC`、`npcAt()`、`SHOP`、`buy/sell` |
+| `npc.js` | 城內 NPC（依場景）、商店 | `NPCK`、`npcsOf(scene)`、`npcAt(k)`、`SHOP`、`shopSp()`（每日特價）、`buy/sell` |
+| `life.js` | **生活系統**：每日事件／工作、洗澡、自宅、傳送 | `GDAY()`、`EVT`、`JOBS`、`boardOf(cell)`、`doJob`、`takeBath`、`homeHrs()`、`buyHome/upHome/goHome`、`bLv(k)` |
+| `nation.js` | **國家（SLG）**：建國、建設、稅收、擴張 | `foundCheck/foundNation`、`myNat()`、`upBld`、`taxCollect`、`donate`、`expandNation`、`initNations()` |
 | `battle.js` | 戰鬥（ATB）、BOSS 戰、結算 | `bt`、`engage()`、`tick()`、`bUpd()`、`bAct()`、`foeHit()`、`bossAct()`、`bFinish()` |
-| `world.js` | 大地圖行走、採集、傳送、BOSS 詢問 | `update()`、`mv()`、`gather()`、`askBoss/goBoss`、`warp/toMap/toTown`、`die()` |
+| `world.js` | 自由行走、跨格切換、小船、採集、BOSS 詢問 | `update()`、`tile/blocked/mv()`、`crossEdge()`、`onBoat`、`hdg`（羅盤方向）、`gather()`、`askBoss/goBoss`、`warp(cell,x,y)`、`die()` |
 | `render.js` | 畫布繪製（地圖、角色、怪物、泡泡） | `draw()`、`ply()`、`drawBoss()` |
-| `ui.js` | UI 元件庫、所有選單面板、HUD | `pnl/tbs/sec/chip/pgb/card`、`PANELS`、`PT`、`showPanel/closeP`、`hud()` |
+| `ui.js` | UI 元件庫、角色／背包／商店等面板、HUD、羅盤 | `pnl/tbs/sec/chip/pgb/card`、`PANELS`、`PT`、`showPanel/closeP`、`hud()`、`drawCmp()` |
+| `ui-world.js` | 世界地圖、澡堂、自宅、工頭、傳送師、地產商、政務官面板 | `PANELS.wm/bath/hm/jobs/tele/land/gov`、`wmMode/wmSet/wmName`、`tickPanel()` |
 | `input.js` | 滑鼠／觸控／鍵盤、聊天開關 | 畫布 pointerdown、快捷鍵 B/C/Q、Enter、Esc |
-| `start.js` | 登入／建立角色畫面、進入遊戲 | `begin()`（含舊存檔遷移）、Google 登入、`onAuthStateChanged` |
+| `start.js` | 登入／建立角色畫面（含版本號、出生聖城）、進入遊戲 | `begin()`（含舊存檔遷移）、Google 登入、`onAuthStateChanged`、`setCity` |
 | `main.js` | 啟動與主迴圈 | `applyMode()`、`requestAnimationFrame` 迴圈 |
 
 ## 3. 載入順序與全域規則（最容易踩雷）
@@ -47,7 +51,7 @@ README.md             上線檢查清單
 - **不同檔案不可有同名的頂層 `const/let`**（會直接報錯整個遊戲不啟動）。新增名稱前先 `grep -n "const 名稱\b" js/*.js`。
 - 每個檔案開頭有 `"use strict";`。
 - 新增檔案：放進正確位置，並在 `index.html` 加一行 `<script src="js/xxx.js?v=1"></script>`。
-- 發佈後瀏覽器可能快取舊檔：改完把 `index.html` 裡所有 `?v=1` 一起加 1（例如 `?v=2`）。
+- 發佈後瀏覽器可能快取舊檔：改完把 `index.html` 裡所有 `?v=N` 一起加 1（例如 `?v=3`）。
 
 ## 4. 核心全域狀態
 
@@ -58,6 +62,8 @@ README.md             上線檢查清單
 | `REC` | 雲端怪物／BOSS 紀錄（`mon/地圖/編號`：剩餘血量、鎖定者、時間） |
 | `OTH` | 其他玩家（位置、外觀、是否在 BOSS 戰 `f==2`） |
 | `tgt / dest / grace` | 點擊目標、移動終點、遇敵緩衝秒數 |
+| `SC()` | 目前所在格的場景（`{kind,g,mons,res,bi…}`）；`scn(i)` 取任一格（確定性產生、有快取） |
+| `NAT / CNID / natSet` | 雲端國家資料、格→國家對照、國家領地格集合 |
 | `PT` | 各選單目前分頁；`PANELS` 為面板名稱 → 繪製函式 |
 
 ## 5. 資料流
@@ -69,9 +75,9 @@ README.md             上線檢查清單
 
 ## 6. 存檔格式與遷移
 
-`me.v` 是存檔版本（目前 2）。`start.js` 的 `begin()` 會對 `!me.v` 的舊存檔做遷移（自動習得原本已有的職業技能、補算 AP／SP）。**改存檔結構時**：版本號 +1，在 `begin()` 加對應遷移，不要改變舊欄位意義。
+`me.v` 是存檔版本（目前 **3**）。`start.js` 的 `begin()` 依版本做遷移：`!me.v`（自動習得原本已有的職業技能、補算 AP／SP）；`v<3`（舊的 4 張小地圖索引作廢 → 搬到種族對應的聖城、精力飲換成 30 G、補 `q/bt/home` 預設值）。**改存檔結構時**：版本號 +1，在 `begin()` 加對應遷移，不要改變舊欄位意義。
 
-重要欄位：`lv ap sp`（等級與兩種點數）、`sk`（已學主動技能）、`ps`（已學被動的職業名）、`c`（目前職業）、`cl`（已有的職業清單）、`at`（屬性點）、`bag`（背包：名稱→數量）、`m x y`（地圖與位置）、`xp`、`hp`。
+重要欄位：`lv ap sp`（等級與兩種點數）、`sk`（已學主動技能）、`ps`（已學被動的職業名）、`c`（目前職業）、`cl`（已有的職業清單）、`at`（屬性點）、`bag`（背包：名稱→數量；同材料同格疊加）、`gear`（裝備實體，各佔 1 格）、`m`（**世界格索引** `y*11+x`）、`x y`（該格內像素座標）、`xp`、`hp`、`ep`（精力）、`bt`（上次洗澡的伺服器毫秒）、`home`（`{c:格,l:1~6}`）、`jd`（今日工作次數）、`q`（生活任務計數）。
 
 ## 7. 常見擴充怎麼做
 
@@ -80,12 +86,28 @@ README.md             上線檢查清單
 | 新增一般技能 | `data-skills.js` 的 `SK`（倍率、MP、屬性、類型）＋ `SKC` 加 SP 價格；出現在技能導師的列表由 `skills.js`／`ui.js` 的技能面板自動讀取 |
 | 新增職業 | `data-world.js` 的 `CLS`（能力係數）、`data-skills.js` 的 `CS`（主動／被動）、必要時 `ADV`（進階條件）；SP 價格 `CSP` 自動計算；外觀在 `sprites.js` 的 `LOOK` |
 | 新增裝備／素材 | 部位與階級 `data-items.js`；配方 `gear.js` 的 `rcp()`；掉落 `DROP`；圖示 `icons.js` 的 `ITICO` |
-| 新增怪物／地圖 | `data-world.js` 的 `MAPS` 產生處與 `BD`；BOSS 數值 `BOSS`，重生時間 `BRESP` |
-| 新增 NPC 與選單 | ① `sprites.js` `LOOK` 需要的外觀 ② `npc.js` 的 `NPCK`、`NPC` 加一筆（`k` 是功能鍵）③ `ui.js` 寫 `xxxH()` 繪製函式並加入 `PANELS`；分頁用 `PT`、`tbs()` ④ `world.js`／`input.js` 靠近 NPC 時會用 `npcAt(k)` 開啟 |
+| 新增怪物／調整地形 | 怪物表 `data-world.js` 的 `ZONES`、`BD`；格網配置、河流、海、場景產生 `data-map.js`；BOSS 數值 `BOSS`，重生時間 `BRESP` |
+| 新增城內建築／NPC | `data-map.js` 的 `BLD`（鍵、位置、3 或 5 格寬）→ `npc.js` 的 `NPCK` → `ui-world.js` 加面板 → `sprites.js` 的 `LOOK` |
+| 新增每日事件／工作 | `life.js` 的 `EVT`、`JOBS`（EP 消耗、工資、素材機率）；每日內容由 `GDAY()`＋城市格 hash 決定，所有玩家看到相同結果 |
+| 調整 EP／洗澡／背包 | `player.js` 的 `MEP/BAG0/BAGMAX/epOk`、`life.js` 的 `BATH_PUB/homeHrs()`、採集 3 EP、鍛造 `forgeEP()`、賦魔 6 EP |
+| 調整戰鬥節奏 | `battle.js` 的 `BSPD`（ATB 速度倍率，預設 1.5） |
+| 調整國家規則 | `nation.js` 的 `NFOUND`（建國費）、`NEXP`（擴張）、`NUP`（可升級建築）、稅率；規則在 `firebase-rules.json` 的 `nations/$id` 與 `cellmap/$c` |
+| 新增 NPC 與選單（舊寫法摘要） | ① `sprites.js` `LOOK` 需要的外觀 ② `npc.js` 的 `NPCK`／`npcsOf`③ `ui.js` 寫 `xxxH()` 繪製函式並加入 `PANELS`；分頁用 `PT`、`tbs()` ④ `world.js`／`input.js` 靠近 NPC 時會用 `npcAt(k)` 開啟 |
 | 新增任務 | `quests.js` 的 `QS` 加一筆（條件函式 + 獎勵）|
 | 新增戰鬥指令／效果 | `battle.js` 的 `CMDS`（指令按鈕）、`bAct()`（玩家出招）、`foeHit()`（怪物對玩家傷害）、`mAct()`（怪物行動） |
 | 調整平衡 | `LVAP/LVSP/need()`（`player.js`）、`SKC/CSP/spc()`、`hitr()`、`BOSS`、`BRESP`；改完跑 `node tests/sim_boss.js` 看各等級勝率 |
 | 新增被動能力 | 在 `CS` 的被動加成中加入新鍵，並在讀取該數值的公式使用 `pv("鍵")` |
+
+## 7b. 世界與生活系統（Frontier World 新增）
+
+- **格網**：`WGW×WGH = 11×9`，每格是一個 48×36 圖塊的場景。走出邊緣 `crossEdge()` 自動切到鄰格並重新 `listen()`；世界邊緣有牆。座標顯示：`X = 格x*48+圖塊x`。
+- **格種類**：`sea`（海，無怪）、`town`（聖城或國家首都，有全部 NPC）、`terr`（國家領地，無怪）、`wild`（野外，12 隻怪＋10 個資源）。四大聖城各 1 格；BOSS 巢穴在四個外圍格；河流在第 2、8 欄。
+- **小船**：站在水格（圖塊 3）時 `onBoat`，速度 ×0.8、不遇敵，`render.js` 的 `boat()` 繪製；其他玩家同步看見。
+- **沒有回城技能**：死亡回到自宅所在城市（沒有自宅則最近的聖城）；平時要找傳送師（`teleCost()` = 40 + 25×格距）。
+- **EP**：不會自然恢復；只能用澡堂（公共 24 小時一次，`me.bt` 用伺服器時間；自宅 `max(6, 24−3×等級)` 小時）。
+- **背包**：`bagCap()` = 30 + 一轉精通 ×1 + 二轉精通 ×2 + 終極職業 ×2，上限 65。`addItem()` 回傳是否成功，滿了戰鬥掉落不拿（`loot()` 會提示），任務獎勵不受限。
+- **國家**：`nations/{id}`（名稱、領地格 `cs`、建築等級 `b`、國庫 `tr`）＋ `cellmap/{格}`（領地宣告，建國時先佔格再建節點，失敗回滾）。工作工資的 40% 進入所在國家國庫。
+- **每日內容**：`GDAY()` 以 UTC+8 換日；`boardOf(cell)` 每城每日 6 份工作、`EVT` 每日事件、商店每日特價。
 
 ## 8. UI 元件庫（`ui.js`）
 
@@ -101,20 +123,22 @@ bash tests/run_all.sh        # 全部跑完，最後印「全部通過」或「�
 
 | 檔案 | 驗證什麼 |
 |---|---|
-| `smoke_render.js` | Node 內載入全部模組、繪製所有精靈（3072 影格）、地圖與戰鬥畫面不報錯 |
+| `smoke_render.js` | Node 內載入全部模組、繪製所有精靈（約 3500 影格）、地圖與戰鬥畫面不報錯 |
 | `smoke_boss.js` | 引擎層面：升級、技能學習、戰鬥、BOSS 流程、所有面板渲染 |
+| `test_world_grid.js` | 世界格網：99 格產生、四聖城與 NPC、BOSS 巢穴、河流接縫、跨格移動、小船、背包容量規則、洗澡間隔、每日工作表、建國檢查 |
+| `test_life.py` | 瀏覽器：登入版本號、所有 NPC 面板、EP 不回復、工作 2 次／日、洗澡 24 小時、自宅 Lv 與間隔、傳送回家、死亡回自宅、背包滿掉落、鍵盤跨格＋羅盤、小船、世界地圖標記 |
 | `test_defense_floor.js` | 防禦不會把傷害壓到原始傷害 35% 以下 |
 | `test_levels.py` | 瀏覽器：Lv1 起始、升級 +3 AP/SP、學技能（距離／職業／SP）、命中率、舊存檔遷移、聊天淡出 |
 | `test_multiplayer.py` | 兩個瀏覽器分頁：註冊登入、雲端存檔、互相看見移動、BOSS 共用血量與獎勵、單一連線踢線（簡易／正式／單機三模式） |
 | `test_google.py` | Google 登入流程（用模擬） |
-| `test_write_shape.py` + `check_rules.py` | 記錄遊戲對資料庫的所有寫入，比對 `firebase-rules.json` 的欄位格式 |
+| `test_write_shape.py` + `check_rules.py` | 記錄遊戲對資料庫的所有寫入（含建國、捐獻、工作稅、升級、擴張），比對 `firebase-rules.json` 的欄位格式；這是自製檢查器，**不等於** Firebase 真正的規則引擎 |
 | `sim_boss.js` | 非驗證用：BOSS 平衡模擬，調數值時手動執行 |
 
 重點：
 - 測試用**模擬 Firebase**（`tests/lib/mock-firebase.js`）取代網路，在瀏覽器內以 localStorage 實作，所以**沒有碰真正的 Firebase 專案**。真正的 Firebase 規則與 Google 登入視窗要部署後自己點一次。
 - 螢幕截圖輸出在 `tests/out/`。
 - 戰鬥計時偶爾會因機器忙碌而讓 `test_multiplayer.py` 失敗一次；`run_all.sh` 會自動重試一次，若兩次都失敗才是真問題。
-- 新增功能時：在 `test_levels.py` 照既有 `ok(條件, 說明)` 寫法加檢查，或複製成新檔案。
+- 新增功能時：在 `test_life.py`／`test_levels.py` 照既有 `ok(條件, 說明)` 寫法加檢查，或複製成新檔案。
 
 ## 10. 部署
 

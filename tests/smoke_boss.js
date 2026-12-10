@@ -1,7 +1,8 @@
 // 單機（無 Firebase）煙霧測試：BOSS 戰全流程、手札、傳說裝備、稀有怪
 const js0=require("./lib/loadgame.js")();
 let js=js0;
-js=js.replace("const sl=ms=>new Promise(r=>setTimeout(r,ms))","const sl=ms=>Promise.resolve()");
+js=js.replace("const sl=ms=>new Promise(r=>setTimeout(r,ms/BSPD))","const sl=ms=>Promise.resolve()");
+if(!js.includes("const sl=ms=>Promise.resolve()"))throw new Error("找不到 sl 定義，測試的取代字串要跟著改");
 const mk=(name)=>new Proxy(function(){},{get:(t,k)=>{if(k==='style')return {};if(k==='children')return [];if(k===Symbol.toPrimitive)return()=>0;if(k==='drawImage')return()=>{};if(k==='measureText')return()=>({width:40});if(k==='data')return {set(){}};return mk(k)},apply:()=>mk(),set:()=>true});
 const el=mk();
 global.window=global;global.innerWidth=900;global.innerHeight=600;
@@ -10,18 +11,17 @@ global.addEventListener=()=>{};global.requestAnimationFrame=()=>{};global.perfor
 const store={};global.localStorage=new Proxy(store,{get:(t,k)=>t[k],set:(t,k,v)=>{t[k]=String(v);return true}});
 const timers=[];global.setInterval=(f)=>{timers.push(f);return timers.length};global.clearInterval=()=>{};
 global.crypto={subtle:null};
-(0,eval)(js+`;globalThis.T={begin,update,draw,engage,tick,toMap,K,hud,bAct,warp,MAPS,BOSS,REC,rcp,forge,fg,showPanel,chkQ,gn,gst,hint,qsH,forgeH,mhp,patk,matk,eff,mAct,bFinish,bEnd,sk:SK,get me(){return me},get bt(){return bt},set grace(v){grace=v},get askOn(){return askOn},goBoss,addItem,bossHit,flush,syncTxt,QS,OTH,save};`);
+(0,eval)(js+`;globalThis.T={begin,update,draw,engage,tick,K,hud,bAct,warp,BOSS,BOSSAT,CITIES,cid,scn,SPAWN,REC,rcp,forge,fg,showPanel,chkQ,gn,gst,hint,qsH,forgeH,mhp,patk,matk,eff,mAct,bFinish,bEnd,sk:SK,get me(){return me},get bt(){return bt},set grace(v){grace=v},get askOn(){return askOn},goBoss,addItem,bossHit,flush,syncTxt,QS,OTH,save};`);
 const T=globalThis.T;
 const ok=(c,m)=>{if(!c){console.error("FAIL:",m);process.exitCode=1}else console.log("ok  ",m)};
-T.begin({n:"測試",r:"人類",c:"戰士",lv:12,ap:3,xp:0,at:{str:16,end:14,agi:10,rea:12,wis:5,cha:5,wil:8,ins:5},sk:["防禦","強擊"],ep:100,bag:{回復藥:20,魔力藥:5},m:0,x:24*32+16,y:18*32+16,hp:0,g:1000});
+T.begin({n:"測試",r:"人類",c:"戰士",lv:12,ap:3,xp:0,at:{str:16,end:14,agi:10,rea:12,wis:5,cha:5,wil:8,ins:5},sk:["防禦","強擊"],ep:100,bag:{回復藥:20,魔力藥:5},v:3,m:51,x:24*32+16,y:22*32+16,hp:0,g:1000});
 const me=T.me;
 ok(me.q&&me.bk&&me.qd&&Array.isArray(me.tl),"新欄位已初始化");
-for(let k=1;k<=4;k++){const m=T.MAPS[k],b=m.mons[m.mons.length-1];ok(b.boss&&b.nm==T.BOSS[m.e].n,`地圖${k} 最後一個是 BOSS ${b.nm}`);ok(m.mons.filter(x=>x.rare).length==2,`地圖${k} 有 2 隻稀有怪`);
-  // 地形：BOSS 周圍不能被障礙擋住
-  const bx=b.hx/32|0,by=b.hy/32|0;let blocked=0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)if(m.g[(by+dy)*48+bx+dx])blocked++;ok(blocked==0,`地圖${k} BOSS 場地淨空`)}
+for(const[ci,e]of Object.entries(T.BOSSAT)){const m=T.scn(+ci),b=m.mons[m.bi];ok(b&&b.boss&&b.nm==T.BOSS[e].n,`${e}系 BOSS 格 ${ci}：${b&&b.nm}`);ok(m.mons.filter(x=>x.rare).length==2,`${e}系 BOSS 格有 2 隻稀有怪`);
+  const bx=b.hx/32|0,by=b.hy/32|0;let blocked=0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)if(m.g[(by+dy)*48+bx+dx])blocked++;ok(blocked==0,`${e}系 BOSS 場地淨空`)}
 // 走到 BOSS 旁會詢問
-T.toMap(1);const m1=T.MAPS[1],bs=m1.mons[16];me.x=bs.hx-80;me.y=bs.hy;T.grace=0;T.update(.016);
-ok(T.askOn==16,"靠近 BOSS 會跳出挑戰詢問");
+const wc=+Object.keys(T.BOSSAT).find(k=>T.BOSSAT[k]=="水"),m1=T.scn(wc),bi=m1.bi,bs=m1.mons[bi];T.warp(wc,bs.hx-80,bs.hy);me.x=bs.hx-80;me.y=bs.hy;T.grace=0;T.update(.016);
+ok(T.askOn==bi,"靠近 BOSS 會跳出挑戰詢問");
 T.goBoss();ok(T.bt&&T.bt.boss==1,"確認後進入 BOSS 戰");
 const b=T.bt;ok(b.mh==bs.mhp,"BOSS 血量 = "+bs.mhp);
 // 模擬戰鬥直到結束

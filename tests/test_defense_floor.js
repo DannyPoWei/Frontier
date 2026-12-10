@@ -11,10 +11,10 @@ global.addEventListener=()=>{};global.requestAnimationFrame=()=>{};global.perfor
 const store={};global.localStorage=new Proxy(store,{get:(t,k)=>t[k],set:(t,k,v)=>{t[k]=String(v);return true}});
 global.setInterval=(f)=>1;global.clearInterval=()=>{};global.crypto={subtle:null};
 console.warn=()=>{};
-(0,eval)(js+`;globalThis.T={begin,toMap,MAPS,REC,engage,tick,bAct,mhp,mmp,get me(){return me},get bt(){return bt},set grace(v){grace=v},bEnd,hitr,patk,matk,CS,foeHit,setbt(v){bt=v},mdef,def};`);
+(0,eval)(js+`;globalThis.T={begin,REC,engage,tick,bAct,mhp,mmp,get me(){return me},get bt(){return bt},set grace(v){grace=v},bEnd,hitr,patk,matk,CS,foeHit,setbt(v){bt=v},mdef,def};`);
 
 const T=globalThis.T;
-T.begin({v:2,n:"t",r:"人類",c:"戰士",cl:["戰士"],lv:20,ap:0,sp:0,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,cha:5,wil:200,ins:5},sk:[],ps:[],ep:100,bag:{},m:0,x:0,y:0,hp:0,g:0,mp:99,eq:{},gear:[]});
+T.begin({v:3,n:"t",r:"人類",c:"戰士",cl:["戰士"],lv:20,ap:0,sp:0,xp:0,at:{str:5,end:5,agi:5,rea:5,wis:5,cha:5,wil:200,ins:5},sk:[],ps:[],ep:100,bag:{},m:0,x:0,y:0,hp:0,g:0,mp:99,eq:{},gear:[]});
 const me=T.me;me.hp=1e9;
 const b={mm:{atk:38,nm:"風暴龍",lv:16,mhp:1000},m:{e:"風"},pi:1,guard:0,log:[],ds:0};
 T.setbt(b);

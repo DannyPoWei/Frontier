@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>伊凡那之光 Online</title>
-<link rel="stylesheet" href="css/style.css?v=1">
+<title>Frontier World</title>
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <canvas></canvas>
@@ -18,6 +18,7 @@
   <div id="uBd" class="chips" style="margin-top:6px"></div>
   <div id="uMap" class="dim" style="margin-top:5px"></div>
   <div id="uBoss" class="dim" style="margin-top:2px"></div>
+  <div class="cmpw"><canvas id="uCmp" width="76" height="76" title="羅盤：指針是目前行走方向"></canvas><div id="uPos"></div></div>
 </div>
 <div id="uBtns"></div>
 <div id="uPanel" class="box"></div>
@@ -28,45 +29,49 @@
 <div id="uChatW"><div id="uFeed"></div><div id="uChat" class="box"><div id="uLog"></div><input id="uCi" maxlength="80" placeholder="輸入訊息，Enter 送出"></div><button id="uChB" title="聊天（Enter）">💬</button></div>
 
 <div id="uStart"><div class="box">
-  <h2 style="margin:0 0 2px">伊凡那之光 Online</h2>
-  <div class="dim">網頁多人連線 MMORPG・所有玩家在同一個世界・角色存在雲端</div>
+  <h2 style="margin:0 0 2px">Frontier World <small id="uVer" class="ver"></small></h2>
+  <div class="dim">MMORPG × 建國經營・所有玩家在同一個世界・角色存在雲端</div>
   <div id="uSaved" style="display:none;margin-top:12px"><button id="uCont" style="width:100%;padding:9px"></button><div class="dim" style="text-align:center;margin-top:6px">或使用其他角色</div></div>
   <div id="uTabs" style="display:flex;gap:6px;margin-top:12px"><button id="tLogin" style="flex:1">登入角色</button><button id="tNew" style="flex:1">建立新角色</button></div>
   <input id="uName" maxlength="10" placeholder="角色名稱（也是登入帳號）">
   <input id="uPw" type="password" maxlength="40" placeholder="密碼（至少 6 個字元）" autocomplete="current-password">
-  <div id="uCreate"><canvas id="uPrev" width="264" height="90"></canvas><div id="uRaces"></div><select id="uCls" style="width:100%;margin-bottom:6px"></select></div>
+  <div id="uCreate"><canvas id="uPrev" width="264" height="90"></canvas><div id="uRaces"></div><select id="uCls" style="width:100%;margin-bottom:6px"></select><select id="uCity" style="width:100%;margin-bottom:6px"></select></div>
   <button id="uGo" style="width:100%;padding:9px;margin-top:8px">登入</button>
   <button id="uGoogle" style="width:100%;padding:9px;margin-top:8px;display:none"><b style="color:#8ab4f8">G</b>　使用 Google 帳號登入／註冊</button>
   <div id="uErr" style="color:#ff9a9a;min-height:20px;margin-top:6px"></div>
   <div id="uNet" class="dim"></div>
   <div id="uWarn" class="dim" style="color:#e6c76a"></div>
   <div style="margin-top:8px"><button id="uLocal" class="dim" style="padding:3px 8px">單機試玩（不連線，只存在這個瀏覽器）</button></div>
-  <div class="dim" style="margin-top:8px">點地面或 WASD 移動・點怪物攻擊・點資源採集・B 背包・C 角色・Q 手札・Enter 聊天</div>
+  <div class="dim" style="margin-top:8px">點地面或 WASD 移動・走到地圖邊緣會自動進入下一格・點怪物攻擊・點資源採集・B 背包・C 角色・Q 手札・M 世界地圖・Enter 聊天</div>
 </div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <!-- 載入順序就是依賴順序，詳見 docs/ARCHITECTURE.md；部署新版後請把 ?v= 數字加 1，避免瀏覽器用舊快取 -->
-<script src="js/sprites.js?v=1"></script>
-<script src="js/icons.js?v=1"></script>
-<script src="js/config.js?v=1"></script>
-<script src="js/account.js?v=1"></script>
-<script src="js/data-world.js?v=1"></script>
-<script src="js/data-skills.js?v=1"></script>
-<script src="js/data-items.js?v=1"></script>
-<script src="js/player.js?v=1"></script>
-<script src="js/skills.js?v=1"></script>
-<script src="js/network.js?v=1"></script>
-<script src="js/quests.js?v=1"></script>
-<script src="js/gear.js?v=1"></script>
-<script src="js/npc.js?v=1"></script>
-<script src="js/battle.js?v=1"></script>
-<script src="js/world.js?v=1"></script>
-<script src="js/render.js?v=1"></script>
-<script src="js/ui.js?v=1"></script>
-<script src="js/input.js?v=1"></script>
-<script src="js/start.js?v=1"></script>
-<script src="js/main.js?v=1"></script>
+<script src="js/sprites.js?v=2"></script>
+<script src="js/icons.js?v=2"></script>
+<script src="js/config.js?v=2"></script>
+<script src="js/account.js?v=2"></script>
+<script src="js/data-world.js?v=2"></script>
+<script src="js/data-map.js?v=2"></script>
+<script src="js/data-skills.js?v=2"></script>
+<script src="js/data-items.js?v=2"></script>
+<script src="js/player.js?v=2"></script>
+<script src="js/skills.js?v=2"></script>
+<script src="js/network.js?v=2"></script>
+<script src="js/quests.js?v=2"></script>
+<script src="js/gear.js?v=2"></script>
+<script src="js/npc.js?v=2"></script>
+<script src="js/life.js?v=2"></script>
+<script src="js/nation.js?v=2"></script>
+<script src="js/battle.js?v=2"></script>
+<script src="js/world.js?v=2"></script>
+<script src="js/render.js?v=2"></script>
+<script src="js/ui.js?v=2"></script>
+<script src="js/ui-world.js?v=2"></script>
+<script src="js/input.js?v=2"></script>
+<script src="js/start.js?v=2"></script>
+<script src="js/main.js?v=2"></script>
 </body>
 </html>

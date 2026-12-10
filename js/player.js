@@ -25,7 +25,20 @@ function save(soft){ // 先存本機；重要變動（戰利品、升級、鍛�
 addEventListener("beforeunload",()=>{if(me){save();flush()}});addEventListener("pagehide",()=>{if(me){save();flush()}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&me)flush()});
 let sayT;function say(s){const e=$("uMsg");e.textContent=s;clearTimeout(sayT);sayT=setTimeout(()=>e.textContent="",2600)}
-function addItem(n,k){me.bag[n]=(me.bag[n]||0)+k;save();if(pk)showPanel()}
+/* ===== 背包格數：初期 30 格，最多 65 格；同名素材疊在同一格，每件未穿的裝備各佔 1 格 =====
+   「修滿」＝主動技能與被動技能都已向技能導師學會：一轉（基本）職業 +1 格，二轉與最終（高階）職業各 +2 格 */
+const BAG0=30,BAGMAX=65;
+const clsTier=c=>!ADV[c]?1:ADV[c].from.length>1?3:2;                 // 1 一轉　2 二轉　3 最終職業
+const clsMastered=c=>!!CS[c]&&me.sk.includes(CS[c][0])&&me.ps.includes(c);
+const bagBonus=()=>me.cl.reduce((a,c)=>a+(clsMastered(c)?(clsTier(c)==1?1:2):0),0);
+const bagCap=()=>Math.min(BAGMAX,BAG0+bagBonus());
+const bagUsed=()=>Object.keys(me.bag).length+me.gear.length;
+const canTake=n=>!!me.bag[n]||bagUsed()<bagCap();                    // 已有同名素材 → 疊在同一格，不佔新格
+const fullMsg=n=>`🎒 背包已滿（${bagUsed()}/${bagCap()}），無法拾取 ${n}`;
+function addItem(n,k=1,quiet){if(!canTake(n)){if(!quiet)say(fullMsg(n));return false}me.bag[n]=(me.bag[n]||0)+k;save();if(pk)showPanel();return true}
+function addGear(it,quiet){if(bagUsed()>=bagCap()){if(!quiet)say(fullMsg(gn(it)));return false}me.gear.push(it);return true}
+/* ===== EP：只在建設、工作、生產（採集）、製造時消耗，不會自然恢復，只能靠洗澡補滿（見 life.js）；EP 不足 5 時什麼都不能做 ===== */
+const epOk=(c,w)=>{if(me.ep<Math.max(5,c)){say(`精力不足（需要 EP ${Math.max(5,c)}）${w?"，無法"+w:""}。洗個澡可以恢復`);return false}return true};
 function gain(x){me.xp+=Math.round(x*(1+pv("ex")));let up=0;while(me.xp>=need()){me.xp-=need();me.lv++;me.ap+=LVAP;me.sp+=LVSP;up++}if(up){me.hp=mhp();me.mp=mmp();say(`⬆ 升級！Lv ${me.lv}　AP +${LVAP*up}　SP +${LVSP*up}`);save()}}
 const lvLog=lv0=>{if(me.lv>lv0)blog(`⬆ 升級！Lv ${me.lv}　AP +${LVAP*(me.lv-lv0)}　SP +${LVSP*(me.lv-lv0)}`)};
 

@@ -6,7 +6,7 @@ function listen(){ // 切換地圖時，重新訂閱該地圖的怪物與資源�
   if(sub)sub.forEach(f=>f());sub=[];
   if(!db)return;
   for(const k in REC)delete REC[k];
-  if(!me.m)return;
+  {const s=SC();if(!s.mons.length&&!s.res.length)return} // 聖城、海洋沒有怪物與資源，不用訂閱
   for(const t of["mon","res"]){
     const r=db.ref(`${ROOT}/${t}/${me.m}`),pre=`${t}/${me.m}/`;
     const f=r.on("value",s=>{for(const k in REC)if(k.startsWith(pre))delete REC[k];const v=s.val()||{};for(const i in v)REC[pre+i]=v[i]});
@@ -16,6 +16,7 @@ function listen(){ // 切換地圖時，重新訂閱該地圖的怪物與資源�
 const alive=o=>!o.t||now()-o.t<40000,BUB={}; // 超過 40 秒沒心跳的玩家視為離線
 function initNet(){
   if(!db)return;
+  initNations();
   const pr=db.ref(ROOT+"/players");mine=pr.child(uid);mine.onDisconnect().remove();
   const up=s=>{if(s.key==uid)return;const v=s.val(),o=OTH[s.key]||{};if(o.rx==null||o.m!=v.m){o.rx=v.x;o.ry=v.y}Object.assign(o,v);OTH[s.key]=o};
   pr.on("child_added",up);pr.on("child_changed",up);pr.on("child_removed",s=>{delete OTH[s.key]});

@@ -1,15 +1,20 @@
 "use strict";
 /* ===== start.js：開始畫面：登入、建立角色、Google 登入、begin() 進入遊戲與舊存檔轉換 ===== */
 /* ===== 開始畫面：登入 / 建立角色 ===== */
+$("uVer").textContent=`v${GAME.ver}`;document.title=GAME.name;
 let selR="人類",tab=MODE=="local"?"new":"login";
 Object.entries(RACE).forEach(([k,v])=>{
   const b=document.createElement("button");b.innerHTML=`<b>${k}</b><br><small>${v.d}</small>`;
-  b.onclick=()=>{selR=k;[...$("uRaces").children].forEach(x=>x.style.borderColor=x==b?"#ffd76a":"")};
+  b.onclick=()=>{selR=k;[...$("uRaces").children].forEach(x=>x.style.borderColor=x==b?"#ffd76a":"");setCity()};
   if(k==selR)b.style.borderColor="#ffd76a";$("uRaces").append(b);
 });
+const RCITY={人類:"火",人魚:"水",矮人:"地",風行者:"風"}; // 各種族預設的出生聖城（建立角色時可以改）
+$("uCity").innerHTML=CITIES.map(c=>`<option value="${c.i}">出生聖城：${c.n}（${c.e}）</option>`).join("");
+const setCity=()=>{$("uCity").value=CITIES.find(c=>c.e==RCITY[selR]).i};
 $("uCls").innerHTML=Object.keys(CLS).filter(k=>!ADV[k]).map(k=>`<option>${k}</option>`).join("");
 const prevT=setInterval(()=>{const e=$("uPrev"),x=e.getContext("2d"),f=(Date.now()/130|0)%4;x.clearRect(0,0,e.width,e.height);x.imageSmoothingEnabled=false;[0,2,1,3].forEach((d,i)=>x.drawImage(spr(selR,$("uCls").value||"拳法家",d,f),i*66,0,66,90))},130);
-const newChar=n=>({n,r:selR,c:$("uCls").value,v:2,lv:1,ap:0,sp:0,xp:0,at:baseAt(selR),sk:[],ps:[],ep:MEP,bag:{},wl:0,al:0,m:0,x:W/2*TS+16,y:H/2*TS+16,hp:0});
+setCity();
+const newChar=n=>({n,r:selR,c:$("uCls").value,v:3,lv:1,ap:0,sp:0,xp:0,at:baseAt(selR),sk:[],ps:[],ep:MEP,bt:0,bag:{},wl:0,al:0,m:+$("uCity").value,x:SPAWN[0],y:SPAWN[1],hp:0});
 const err=s=>$("uErr").textContent=s||"";
 const EM={"auth/email-already-in-use":"這個角色名稱已被使用","auth/invalid-credential":"名稱或密碼錯誤","auth/wrong-password":"名稱或密碼錯誤","auth/user-not-found":"名稱或密碼錯誤","auth/invalid-login-credentials":"名稱或密碼錯誤","auth/weak-password":"密碼至少 6 個字元","auth/network-request-failed":"網路連線失敗，請稍後再試","auth/too-many-requests":"嘗試次數過多，請稍後再試","auth/operation-not-allowed":"Firebase 尚未啟用「電子郵件/密碼」登入（請看 README）","auth/configuration-not-found":"Firebase 尚未啟用 Authentication（請看 README）","auth/invalid-api-key":"apiKey 設定錯誤（請看 README）","auth/popup-blocked":"瀏覽器擋住了登入視窗，請允許此網站的彈出視窗後再試","auth/popup-closed-by-user":"已取消 Google 登入","auth/cancelled-popup-request":"已取消 Google 登入","auth/unauthorized-domain":"這個網址還沒加入 Firebase 的「已授權網域」（請看 README）"};
 const errMsg=e=>(e&&(e.msg||EM[e.code]||(/permission/i.test(e.code+e.message)?"資料庫規則拒絕存取（請看 README 的規則設定）":e.message)))||"發生錯誤，請稍後再試";
@@ -73,11 +78,18 @@ function begin(d){
     me.sk=[...new Set([...(me.sk||["防禦"]),...me.cl.map(c=>CS[c][0])])];me.ps=[...me.cl];
     me.ap=Math.max(me.ap||0,LVAP*(me.lv-1)-used);me.sp=LVSP*(me.lv-1);me.v=2;
   }
+  if(me.v<3){ // v3：世界改成格網。舊存檔的地圖編號 0～4 不再適用 → 放回該種族的出生聖城；精力飲已移除，換成金幣
+    const c=CITIES.find(c=>c.e==RCITY[me.r])||CITIES[1];me.m=c.i;me.x=SPAWN[0];me.y=SPAWN[1];
+    if(me.bag&&me.bag.精力飲){me.g=(me.g||0)+me.bag.精力飲*30;delete me.bag.精力飲}me.v=3;
+  }
   me.sp=me.sp||0;me.ps=me.ps||[];me.ap=me.ap||0;me.eq=me.eq||{};me.gear=Array.isArray(me.gear)?me.gear:Object.values(me.gear||{});me.gear.forEach(it=>it.en=it.en||[]);Object.values(me.eq).forEach(it=>it.en=it.en||[]);
   if(me.g==null)me.g=100;me.bag=me.bag||{};me.hp=me.hp>0?Math.min(me.hp,mhp()):mhp();if(me.mp==null)me.mp=mmp();if(!me.at)me.at=baseAt(me.r);me.sk=me.sk||[];if(me.ep==null)me.ep=MEP;
-  me.q=Object.assign({k:0,g:0,f:0,e:0,r:0},me.q);me.qd=me.qd||{};me.bk=me.bk||{};me.tl=me.tl||[];me.ti=me.ti||"";
+  me.q=Object.assign({k:0,g:0,f:0,e:0,r:0,w:0,b:0,s:0,t:0,n:0},me.q);me.bt=me.bt||0;me.home=me.home||null;
+  if(!(me.m>=0&&me.m<NCELL))me.m=CITIES[1].i;
+  if(blocked(me.x,me.y)){const s=SC();if(s.kind=='town'){me.x=SPAWN[0];me.y=SPAWN[1]}else{let ok=0;for(let r=1;r<12&&!ok;r++)for(let a=0;a<16&&!ok;a++){const x=me.x+Math.cos(a*.39)*r*TS,y=me.y+Math.sin(a*.39)*r*TS;if(!blocked(x,y)){me.x=x;me.y=y;ok=1}}if(!ok){me.x=W/2*TS;me.y=H/2*TS}}}
+  me.qd=me.qd||{};me.bk=me.bk||{};me.tl=me.tl||[];me.ti=me.ti||"";
   try{if(MODE!="local")localStorage.evana_last=me.n}catch(e){}
   clearInterval(prevT);$("uStart").style.display="none";initNet();listen();push(true);save();
   if(MODE!="local"){startSession();flush()}
-  say(`歡迎來到${MAPS[me.m].n}`);
+  say(`歡迎來到 ${GAME.name}・${cName(me.m)}`);
 }

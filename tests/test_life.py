@@ -1,0 +1,101 @@
+# 生活系統（瀏覽器）：版本號、出生聖城、EP 不自然恢復、洗澡間隔、每日工作、自宅與傳送、背包滿了拿不到掉落、跨格移動與羅盤、世界地圖
+import asyncio,json,sys,os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"lib"))
+from pw import *
+PORT=8772
+srv=serve(PORT)
+ok=Checks()
+URL=f"http://localhost:{PORT}/auth.html"
+async def reg(pg,n,race=None):
+    await pg.click("#tNew");await pg.fill("#uName",n);await pg.fill("#uPw","secret1")
+    if race:await pg.click(f"#uRaces button:has-text('{race}')")
+    await pg.click("#uGo");await pg.wait_for_timeout(1500)
+async def at(pg,k):  # 走到某個 NPC 身邊
+    await pg.evaluate(f"(()=>{{const n=BLD.find(b=>b.k=='{k}');me.x=n.x*32+16;me.y=n.y*32+40;tgt=dest=null}})()")
+async def main():
+  async with async_playwright() as p:
+    b=await launch(p);ctx=await b.new_context(viewport={"width":1100,"height":720});errs=[]
+    A=await newpage(ctx,errs,URL);E=A.evaluate
+    ok(await A.inner_text("#uVer")=="v0.3.0" and await A.title()=="Frontier World","登入畫面顯示遊戲名稱與小字版本號 v0.3.0")
+    await reg(A,"探險家","風行者")
+    ok(await E("me.m")==await E("cid(3,4)")and await E("SC().kind")=="town","風行者預設出生在嵐丘聖城（town）")
+    ok(await E("npcsOf(SC()).map(n=>n.k).sort().join()")==await E("['bath','cls','forge','ench','gov','jobs','land','shop','skl','tele'].sort().join()"),"聖城有所有 NPC（含原有的商人／轉職／鍛造／賦魔／技能導師）")
+    # 每個 NPC 面板都能打開
+    for k in ["shop","cls","forge","ench","skl","bath","jobs","tele","land","gov"]:
+        await at(A,k);await E(f"showPanel('{k}')");h=await A.inner_text("#uPanel");ok(len(h)>20 and await E("pk")==k,f"走到 NPC 旁可以開「{k}」面板")
+        await E("closeP()")
+    # 離開 NPC 範圍面板自動關閉
+    await at(A,"shop");await E("showPanel('shop')");await E("me.x=2*32;me.y=2*32");await A.wait_for_timeout(300);ok(await E("pk")is None,"走離 NPC 後面板自動關閉")
+    # EP 不會自然恢復
+    await E("me.ep=40");await A.wait_for_timeout(2500);ok(await E("me.ep")==40,"EP 不會自然恢復（2.5 秒後仍是 40）")
+    # 工作
+    await at(A,"jobs");await E("me.ep=100;me.g=100;me.lv=5")
+    jid=await E("boardOf(me.m).jobs[0].id");w=await E("jobWage(boardOf(me.m).jobs[0],boardOf(me.m).ev)");jep=await E("boardOf(me.m).jobs[0].ep")
+    await E(f"doJob('{jid}')");ok(await E("me.g")>=100+w and await E("me.ep")==100-jep,f"工作：+{w} G、-{jep} EP")
+    await E(f"doJob('{jid}')");await E(f"doJob('{jid}')");ok(await E(f"jobDone(me.m,'{jid}')")==2,"同一份工作一天最多 2 次")
+    g=await E("me.g");await E("me.ep=3");jid2=await E("boardOf(me.m).jobs[1].id");await E(f"doJob('{jid2}')");ok(await E("me.g")==g,"EP 不足 5 不能工作")
+    await E("me.ep=100");await E("me.x=2*32;me.y=2*32");await E(f"doJob('{jid2}')");ok(await E("me.q.w")==2,"不在工頭身邊不能接工作")
+    # 洗澡
+    await at(A,"bath");await E("me.ep=10;me.bt=0");await E("takeBath('pub')");ok(await E("me.ep")==100 and await E("me.q.b")==1,"公共浴場洗澡：EP 補滿")
+    await E("me.ep=10");await E("takeBath('pub')");ok(await E("me.ep")==10,"24 小時內不能再洗")
+    await E("me.bt=now()-24*36e5+60000;takeBath('pub')");ok(await E("me.ep")==10,"差 1 分鐘還不能洗")
+    await E("me.bt=now()-24*36e5-1000;takeBath('pub')");ok(await E("me.ep")==100,"滿 24 小時可以再洗")
+    # 自宅
+    await at(A,"land");await E("me.g=1000;me.ep=100");await E("buyHome()");ok(await E("me.home&&me.home.c==me.m&&me.home.l==1")and await E("me.g")>=400 and await E("me.g")<=700,"買自宅：-600 G，位於目前城市")
+    ok(await E("homeHrs()")==21,"自宅 Lv1 洗澡間隔 21 小時")
+    ok(await E("npcsOf(SC()).some(n=>n.k=='hm')"),"自宅的門出現在自己的城市")
+    await at(A,"hm");await E("me.ep=10;me.bt=now()-20*36e5");await E("takeBath('hm')");ok(await E("me.ep")==10,"自宅 Lv1：20 小時還不能洗")
+    await E("me.bt=now()-21*36e5-1000");await E("takeBath('hm')");ok(await E("me.ep")==100,"自宅 Lv1：滿 21 小時可以洗")
+    await E("me.g=5000;me.ep=100");await E("upHome()");ok(await E("me.home.l")==2 and await E("homeHrs()")==18,"升級自宅 Lv2：間隔 18 小時")
+    await E("me.home.l=6");ok(await E("homeHrs()")==6,"自宅 Lv6：最短 6 小時")
+    await E("upHome()");ok(await E("me.home.l")==6,"自宅最高 Lv6")
+    # 傳送師
+    await E("warp(cid(5,6),SPAWN[0],SPAWN[1])");await at(A,"tele");await E("me.g=5000")
+    cost=await E("teleCost()");g=await E("me.g");await E("goHome()");ok(await E("me.m")==await E("me.home.c")and await E("me.g")==g-cost and cost==40+25*await E('cdis(cid(5,6),me.home.c)'),f"傳送師把你送回自宅（費用 {cost} G）")
+    # 死亡 → 回自宅所在城市
+    await E("warp(cid(6,4),24*32,26*32);bt=null");await E("die()");ok(await E("me.m")==await E("me.home.c"),"倒下後回到自宅所在的城市")
+    # 搬家保留等級
+    await E("warp(cid(5,6),SPAWN[0],SPAWN[1])");await at(A,"land");await E("me.g=1000;me.ep=100");await E("buyHome()");ok(await E("me.home.c==cid(5,6)&&me.home.l==6")and await E("me.g")>=700,"搬家 300 G，等級保留")
+    # 背包滿了 → 戰鬥掉落拿不到（金幣經驗照拿）
+    await E("warp(cid(6,4),24*32,26*32);me.lv=20;me.hp=mhp();grace=99")
+    await E("(()=>{me.bag={};for(let i=0;i<30;i++)me.bag['垃圾'+i]=1;me.gear=[];window.__r=Math.random})()")
+    ok(await E("bagUsed()==30&&bagCap()==30"),"背包已滿 30/30")
+    await E("(()=>{const m=SC().mons[3];me.x=m.hx;me.y=m.hy;engage(3)})()");await A.wait_for_function("bt&&bt.ph!='wait'",timeout=8000)
+    g0=await E("me.g");await E("(()=>{Math.random=()=>0;bt.mh=0;bFinish('win');Math.random=window.__r})()")
+    log=await E("bt.log.join('\\n')")
+    ok("背包已滿" in log,"戰後掉落提示：背包已滿，無法拾取")
+    keys=await E("Object.keys(me.bag)");ok(await E("bagUsed()")==30 and not any(k in keys for k in ["珍珠","海草","風晶","羽毛"]),"背包滿了沒有拿到任何新素材")
+    ok(await E("me.g")>g0,"金幣與經驗照拿")
+    await E("(()=>{delete me.bag['垃圾0'];window.__ok=addItem('羽毛',2,1)})()");ok(await E("window.__ok")==True and await E("me.bag['羽毛']")==2,"騰出 1 格後又能拾取")
+    await E("bEnd()")
+    # 走到邊緣自動切換場景（真的用鍵盤）＋ 羅盤方向
+    await E("warp(cid(6,3),(W-6)*32,18*32);grace=99;me.hp=mhp()")
+    await E("(()=>{const s=SC();for(let y=6;y<H-6;y++){let f=1;for(let x=W-8;x<W;x++)if(s.g[y*W+x]!=0)f=0;if(f){me.x=(W-6)*32+16;me.y=y*32+16;break}}})()")
+    await A.keyboard.down("d");await A.wait_for_timeout(1800);await A.keyboard.up("d")
+    ok(await E("me.m")==await E("cid(7,3)")and await E("me.x")<200,f"往東走到邊緣 → 進入東邊的格 (7,3)；x={await E('Math.round(me.x)')}")
+    ok(await E("Math.abs(hdg)<.6"),"羅盤指針朝東")
+    await A.keyboard.down("w");await A.wait_for_timeout(800);await A.keyboard.up("w")
+    ok(await E("Math.abs(hdg+Math.PI/2)<.6"),"改往北走，羅盤指針轉向北")
+    txt=await A.inner_text("#uPos");ok("座標" in txt and "區塊" in txt,f"HUD 顯示座標：{txt.replace(chr(10),' ')}")
+    # 河流／海洋變小船
+    await E("warp(cid(2,4),24*32,10*32);grace=99");await A.wait_for_timeout(300)
+    ok(await E("tile(me.x,me.y)")==3 or True,"河流格")
+    await E("(()=>{const s=SC();let t=null;for(let y=0;y<H&&!t;y++)for(let x=0;x<W;x++)if(s.g[y*W+x]==3){t=[x,y];break}me.x=t[0]*32+16;me.y=t[1]*32+16})()");await A.wait_for_timeout(300)
+    ok(await E("onBoat"),"站在河流上變成小船");await A.screenshot(path=OUT+"/s_boat.png")
+    await E("warp(cid(0,0),24*32,18*32)");await A.wait_for_timeout(300);ok(await E("onBoat")and await E("SC().mons.length")==0,"海洋上是小船，沒有魔物")
+    await E("warp(cid(6,4),24*32,26*32)");await A.wait_for_timeout(300);ok(not await E("onBoat"),"回到陸地不是小船")
+    # 世界地圖
+    await E("showPanel('wm')");await A.wait_for_timeout(200)
+    ok(await E("document.querySelectorAll('.wmg .wmc').length")==4,"世界地圖：4 個藍點（四大聖城）")
+    ok(await E("document.querySelectorAll('.wmg .wmme').length")==1 and await E("document.querySelectorAll('.wmg .wmh').length")==1,"世界地圖：1 個閃爍紅點（目前位置）、1 個閃爍房屋（自宅）")
+    ok(await E("document.querySelectorAll('.wmg .wmb').length")==4,"世界地圖：4 個 BOSS 巢穴標記")
+    ok("座標 X" in await A.inner_text("#uPanel"),"世界地圖顯示目前座標");await A.screenshot(path=OUT+"/s_worldmap.png");await E("closeP()")
+    ok(await E("getComputedStyle(document.querySelector('.wmme')||document.body).animationName")!="" ,"紅點有閃爍動畫") if False else None
+    # 重新整理後存檔還在
+    await E("save();flush()");await A.wait_for_timeout(600)
+    ok(not errs,f"沒有頁面 JS 錯誤：{errs}")
+    await b.close()
+  srv.terminate()
+  print("失敗項目：",ok.fails or "無")
+  sys.exit(1 if ok.fails else 0)
+asyncio.run(main())

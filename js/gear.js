@@ -8,27 +8,31 @@ const gd=it=>Object.entries(gst(it)).map(([k,v])=>fs(k,v)).join("　");
 const allG=()=>[...SLOTS.filter(([s])=>me.eq[s]).map(([s])=>me.eq[s]),...me.gear];
 const has=(k,n)=>(me.bag[k]||0)>=n,use=(k,n)=>{me.bag[k]-=n;if(me.bag[k]<=0)delete me.bag[k]};
 // 鍛造配方：兩種野外採集素材 ×品階，精良起需要魔物素材
-const rcp=(e,t,s)=>{const m=MAPS.find(x=>x.e==e),k=KW[s],r={};
+const rcp=(e,t,s)=>{const m=ZONES[e],k=KW[s],r={};
   if(t>3){r[m.mat[0][0]]=Math.round(8*k);r[m.mat[1][0]]=Math.round(8*k);r[DROP[e][0]]=Math.round(4*k);r[DROP[e][1]]=Math.round(4*k);r[SP[e]]=Math.round(2*k);r[BD[e][0]]=Math.round(k);r[BD[e][1]]=Math.round(2*k);return r}r[m.mat[0][0]]=Math.round(3*t*k);r[m.mat[1][0]]=Math.round(3*t*k);if(t>1)r[DROP[e][0]]=Math.round(2*(t-1)*k);if(t>2)r[DROP[e][1]]=Math.round(2*(t-2)*k+1);return r};
 function equip(i){const it=me.gear.splice(i,1)[0],old=me.eq[it.s];if(old)me.gear.push(old);me.eq[it.s]=it;me.hp=Math.min(me.hp,mhp());save();showPanel()}
-function unequip(s){me.gear.push(me.eq[s]);delete me.eq[s];me.hp=Math.min(me.hp,mhp());save();showPanel()}
-function useIt(k){const[t,v]=ITEM[k];if(t=="HP")me.hp=Math.min(mhp(),me.hp+v);else if(t=="MP")me.mp=Math.min(mmp(),me.mp+v);else me.ep=Math.min(MEP,me.ep+v);use(k,1);save();showPanel()}
+function useIt(k){const[t,v]=ITEM[k];if(t=="HP")me.hp=Math.min(mhp(),me.hp+v);else me.mp=Math.min(mmp(),me.mp+v);use(k,1);save();showPanel()}
+function unequip(s){if(!addGear(me.eq[s]))return;delete me.eq[s];me.hp=Math.min(me.hp,mhp());save();showPanel()}
 // 鍛造師
 let fg={s:"w",e:"水",t:1};
+const forgeEP=t=>Math.max(3,5+2*t-(bLv("forge")-1)); // 鍛造耗 EP：品階越高越多，鍛造所等級越高越省
 function forge(){
-  if(!npcAt("forge"))return;const rc=rcp(fg.e,fg.t,fg.s);
+  if(!npcAt("forge"))return;const rc=rcp(fg.e,fg.t,fg.s),ec=forgeEP(fg.t);
   if(fg.t>3&&!me.bk[fg.e])return say("需先討伐該屬性的 BOSS");
-  if(me.ep<5)return say("精力不足（EP<5）無法鍛造");
+  if(!epOk(ec,"鍛造"))return;
   if(!Object.entries(rc).every(([k,v])=>has(k,v)))return say("材料不足");
-  for(const k in rc)use(k,rc[k]);me.ep-=10;
+  const left=Object.keys(me.bag).filter(k=>(me.bag[k]-(rc[k]||0))>0).length+me.gear.length; // 材料用掉之後佔的格數
+  if(left+1>bagCap())return say(`🎒 背包已滿（${bagUsed()}/${bagCap()}），放不下新的裝備`);
+  for(const k in rc)use(k,rc[k]);me.ep-=ec;
   const it={s:fg.s,e:fg.e,t:fg.t,en:[]};me.gear.push(it);me.q.f++;save();say(`鍛造完成：${gn(it)}`);showPanel();
 }
 // 賦魔師：每件裝備可賦魔「品階」條（粗製1／精良2／傑作3），隨機效果與強度；滿了可重鑄
-const ecost=it=>({g:60*it.t,d:DROP[it.e][0],n:2});
+const ecost=it=>({g:Math.round(60*it.t*(1-.06*(bLv("ench")-1))),d:DROP[it.e][0],n:2,ep:6});
 function ench(i,j){
   const it=allG()[i];if(!it||!npcAt("ench")||(j<0&&it.en.length>=it.t))return;const c=ecost(it);
   if(me.g<c.g||!has(c.d,c.n))return say("金幣或素材不足");
+  if(!epOk(c.ep,"賦魔"))return;
   const e=rollEn();
-  me.g-=c.g;use(c.d,c.n);if(j<0)it.en.push(e);else it.en[j]=e;
+  me.g-=c.g;me.ep-=c.ep;use(c.d,c.n);if(j<0)it.en.push(e);else it.en[j]=e;
   me.q.e++;me.hp=Math.min(me.hp,mhp());save();say(`賦魔：${fs(...e)}`);showPanel();
 }

@@ -50,7 +50,12 @@ const LOOK={
   導師:{npc:1,c:"#6b4ab5",a:"#f2d98a",hat:"circlet",gem:"#ffd0ff",robe:1,w:"staff",oc:"#ffd0ff"},
   鐵匠:{npc:1,c:"#5e4636",a:"#d9a441",arm:1,w:"hammer"},
   賦魔師:{npc:1,c:"#2a3f8f",a:"#6ad0ff",hat:"circlet",gem:"#6ad0ff",robe:1,w:"crystal",oc:"#6ad0ff"},
-  學者:{npc:1,c:"#2f7f6a",a:"#f0d36a",hat:"knot",hc:"#d9d2c0",robe:1,w:"tome"}
+  學者:{npc:1,c:"#2f7f6a",a:"#f0d36a",hat:"knot",hc:"#d9d2c0",robe:1,w:"tome"},
+  官員:{npc:1,c:"#2f3f7a",a:"#e3b83c",hat:"crown",robe:1,w:"tome"},
+  傳送師:{npc:1,c:"#23294f",a:"#8ff0d0",hat:"witch",robe:1,w:"orb",oc:"#8ff0d0"},
+  澡堂師:{npc:1,c:"#7fc4d6",a:"#ffffff",hat:"band",hc:"#ffffff",w:"none"},
+  工頭:{npc:1,c:"#d9822b",a:"#f2e6b8",hat:"helm",pl:"#f5c542",hm:"#f5c542",w:"hammer"},
+  地產商:{npc:1,c:"#8a3c3c",a:"#f0d36a",hat:"cap",fe:"#ffffff",coat:1,w:"tablet"}
 };
 
 function Buf(){

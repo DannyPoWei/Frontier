@@ -93,3 +93,17 @@ input{cursor:text;user-select:text}
 #uFeed{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;max-width:100%}.open #uFeed{display:none}
 .fm{background:rgba(8,12,28,.55);padding:1px 9px;border-radius:6px;text-shadow:0 1px 2px #000;animation:fm 9s forwards;max-width:100%;word-break:break-all}
 @keyframes fm{0%{opacity:0;transform:translateY(5px)}3%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
+
+/* ===== Frontier World：羅盤、世界地圖、版本字樣 ===== */
+.ver{font-size:11px;color:var(--mut,#9fb0d8);font-weight:400;margin-left:4px;opacity:.8}
+.cmpw{display:flex;gap:8px;align-items:center;margin-top:6px}#uCmp{flex:none;width:76px;height:76px}#uPos{font-size:12px;line-height:1.5;min-width:0}#uPos b{font-size:13px}
+.wmg{display:grid;grid-template-columns:repeat(11,1fr);gap:2px}
+.wc{aspect-ratio:1;position:relative;border-radius:3px;cursor:pointer;outline:2px solid transparent;outline-offset:-1px}
+.wc.sel{outline-color:#fff}.wc.pick{outline-color:#ffd76a;box-shadow:inset 0 0 0 2px #ffd76a}
+.wmc{display:block;position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#3b9bff;box-shadow:0 0 6px #7ac0ff;border:1px solid #fff}
+.wmme{display:block;position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#ff3030;box-shadow:0 0 8px #ff5050;animation:wmb .9s steps(2,jump-none) infinite}
+.wmh{position:absolute;left:0;top:-1px;line-height:0;animation:wmb 1.1s steps(2,jump-none) infinite}.wmh img{width:14px;height:14px}
+.wmb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;text-shadow:0 0 3px #000}
+.dim .wmc,.dim .wmme{position:static;display:inline-block;margin:0 2px;vertical-align:middle}
+@keyframes wmb{0%{opacity:1}50%{opacity:.15}100%{opacity:1}}
+@media (max-width:560px){#uHud{width:226px}#uPos{font-size:11px}#uCmp{width:60px;height:60px}.cmpw{gap:6px;margin-top:4px}}

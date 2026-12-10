@@ -63,7 +63,7 @@ async def main():
       B=await mkpage(ctx,url,errs);await register(B,"勇者乙","bbbbbb","矮人","戰士")
       ok(await started(B),"第二位玩家加入")
       # 互相看到移動
-      await A.evaluate("warp(0,10*32,10*32)");await B.evaluate("warp(0,12*32,10*32)");await A.wait_for_timeout(800)
+      await A.evaluate("warp(CITIES[0].i,10*32,20*32)");await B.evaluate("warp(CITIES[0].i,12*32,20*32)");await A.wait_for_timeout(800)
       ids=await B.evaluate("Object.keys(OTH)");ok(len(ids)==1,"B 看得到 A（OTH=1）")
       await A.evaluate("tgt=null;dest={x:me.x+200,y:me.y}");await A.wait_for_timeout(1500)
       ax=await A.evaluate("me.x");bx=await B.evaluate("Object.values(OTH)[0].x")
@@ -74,15 +74,13 @@ async def main():
       ok(await B.evaluate("Object.keys(BUB).length>0&&Object.values(BUB)[0].s=='大家好～'"),"B 收到 A 的聊天泡泡")
       ok("大家好" in await B.inner_text("#uLog"),"聊天紀錄同步")
       # 進同一張地圖、打稀有怪與 BOSS
-      for pg in (A,B):
-        await pg.evaluate("toMap(1)");await pg.wait_for_timeout(300)
-      boss=await A.evaluate("(()=>{const m=MAPS[1].mons;const b=m[m.length-1];return[b.hx,b.hy,m.length-1,b.mhp]})()")
-      for pg in (A,B): await pg.evaluate(f"me.x={boss[0]-70};me.y={boss[1]};grace=0;me.lv=18;me.hp=mhp();")
-      await A.wait_for_timeout(400)
+      boss=await A.evaluate("(()=>{const c=cid(5,0),s=scn(c),b=s.mons[s.bi];return[b.hx,b.hy,s.bi,b.mhp,c]})()")
+      for pg in (A,B): await pg.evaluate(f"warp({boss[4]},{boss[0]-70},{boss[1]});grace=0;me.lv=18;me.hp=mhp();")
+      await A.wait_for_timeout(400);await A.evaluate("update(.016)")
       ok(await A.evaluate("askOn")==boss[2],"靠近 BOSS 跳出詢問")
       await A.screenshot(path=OUT+f"/s_ask_{mode}.png")
       await A.click("#uAsk button:has-text('挑戰')");await B.wait_for_timeout(100)
-      await B.wait_for_timeout(400);ok(await B.evaluate("askOn")==boss[2],"B 也被詢問");await B.click("#uAsk button:has-text('挑戰')")
+      await B.wait_for_timeout(400);await B.evaluate("update(.016)");ok(await B.evaluate("askOn")==boss[2],"B 也被詢問");await B.click("#uAsk button:has-text('挑戰')")
       await A.wait_for_timeout(500)
       ok(await A.evaluate("bt&&bt.boss")==1 and await B.evaluate("bt&&bt.boss")==1,"A、B 同時在 BOSS 戰")
       # 在線 flag：另一邊看到 ⚔
@@ -98,14 +96,17 @@ async def main():
         if await B.evaluate("(bt.dealt||0)")>=150: break
         await hit(B,1)
       hpA=await A.evaluate("bt.mh");hpB=await B.evaluate("bt.mh")
-      cloud=(await db(A))["evana"]["mon"]["1"][str(boss[2])]["hp"]
+      cloud=(await db(A))["evana"]["mon"][str(boss[4])][str(boss[2])]["hp"]
       dA=await A.evaluate("bt.dealt||0");dB=await B.evaluate("bt.dealt||0")
       ok(cloud<boss[3] and cloud==min(hpA,hpB) and abs(cloud-(boss[3]-dA-dB))<=0,f"BOSS 共用血量 {boss[3]}→{cloud}（A 打 {dA}、B 打 {dB}）")
       ok(hpA==cloud and hpB==cloud,"A、B 畫面上的 BOSS 血量一致（共用）")
       await B.screenshot(path=OUT+f"/s_boss_battle_{mode}.png")
       # 把 BOSS 血量壓低，讓 A 補最後一刀
-      await A.evaluate(f"txn('mon/1/{boss[2]}',cur=>({{hp:5,t:SV}}),()=>{{}})");await A.wait_for_timeout(500)
-      await hit(A,2);await A.wait_for_timeout(400)
+      await A.evaluate(f"txn('mon/{boss[4]}/{boss[2]}',cur=>({{hp:5,t:SV}}),()=>{{}})");await A.wait_for_timeout(500)
+      for _ in range(10): # 命中率不是 100%：打到結束為止（順便補血，避免被 BOSS 反殺造成測試不穩）
+        if await A.evaluate("bt.ph")!="run": break
+        await A.evaluate("me.hp=mhp()");await hit(A,1)
+      await A.wait_for_timeout(400)
       ok(await A.evaluate("bt.ph")=="end" and await A.evaluate("bt.res")=="win","A 擊倒 BOSS（致命一擊）")
       ok(await B.evaluate("bt.ph")=="end" and await B.evaluate("bt.res")=="win","B 的戰鬥同步結束（勝利）")
       ok(await A.evaluate("me.bk.水")==1 and "海妖王冠" in await A.evaluate("Object.keys(me.bag)"),"A 獲得王核與討伐記錄")
@@ -116,7 +117,7 @@ async def main():
       await A.evaluate("showPanel('qs')");await A.screenshot(path=OUT+f"/s_quest_{mode}.png")
       ok(await B.evaluate("Object.values(OTH)[0].ti")=="海妖終結者","B 看到 A 頭上的稱號")
       # 傳說鍛造的解鎖條件
-      await A.evaluate("warp(0,W/2*TS+16,H/2*TS+16)")
+      await A.evaluate("warp(CITIES[0].i,W/2*TS+16,H/2*TS+16)")
       ok(await A.evaluate("(()=>{fg={s:'w',e:'火',t:4};return !!forgeH().includes('需要先討伐')})()"),"未討伐火 BOSS：火系傳說鎖定")
       ok(await A.evaluate("(()=>{fg={s:'w',e:'水',t:4};return !forgeH().includes('需要先討伐')})()"),"已討伐水 BOSS：水系傳說解鎖")
       # 同帳號第二處登入 → 踢掉第一個

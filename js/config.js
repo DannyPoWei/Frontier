@@ -11,6 +11,8 @@ const CFG={
   storageBucket:"mmorpg-3448d.firebasestorage.app",
   messagingSenderId:"388427384485",
   appId:"1:388427384485:web:fa85c4cec63e1eb4d42f4c"};
+/* 遊戲名稱與版本（顯示在登入畫面）。每次發佈新版請一起更新；資料庫根節點 ROOT 維持 "evana"，這樣舊玩家的雲端存檔與規則都不用動 */
+const GAME={name:"Frontier World",ver:"0.3.0"};
 const ROOT="evana",TS=32,W=48,H=36,$=id=>document.getElementById(id);
 let db=null,mine=null,off=0,online=false,auth=null;
 try{firebase.initializeApp(CFG);db=firebase.database();if(CFG.apiKey&&typeof firebase.auth=="function")auth=firebase.auth()}catch(e){console.warn("Firebase 未啟用，單機模式",e)}
